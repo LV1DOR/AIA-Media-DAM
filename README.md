@@ -1,12 +1,11 @@
 # AIA Media
 
-A shared home for the Algarve International Circuit's photography, films and stories.
+A shared hub for the Algarve International Circuit's photography, and videography.
 
 AIA Media helps the team find the right shot, keep it organised and send it to someone else. The permanent media library and temporary file transfers live in the same workspace, while recipients get a simple download page that doesn't require a staff account.
 
 ![AIA Media library](docs/images/library.png)
 
-_Screenshots use synthetic demonstration media and approved public artwork. They contain no private library photos._
 
 ## What you can do
 
