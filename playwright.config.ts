@@ -8,6 +8,7 @@ export default defineConfig({
         "react-bits.spec.ts",
         "component-polish.spec.ts",
         "cursor.spec.ts",
+        "language.spec.ts",
       ],
   workers: 1,
   fullyParallel: false,

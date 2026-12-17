@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
 import { useState, useEffect } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { HardDrive } from "lucide-react";
@@ -15,6 +17,7 @@ type Storage = {
 export function StorageMeter({
   onOpenChange,
 }: { onOpenChange?: (open: boolean) => void } = {}) {
+  const { tr, locale } = useI18n();
   const mobile = useIsMobile();
   const [data, setData] = useState<Storage | null>(null),
     [busy, setBusy] = useState(false);
@@ -46,16 +49,16 @@ export function StorageMeter({
   return (
     <Popover.Root modal={mobile} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
-        <button className="storage-pill" aria-label="Storage usage">
+        <button className="storage-pill" aria-label={tr("Storage usage")}>
           <HardDrive size={16} />
           <span>
-            Filesystem storage
+            {tr("Filesystem storage")}
             <small>
               {busy
-                ? "Measuring..."
+                ? tr("Measuring...")
                 : percent === null
-                  ? "Usage unavailable"
-                  : percent + "% used or reserved"}
+                  ? tr("Usage unavailable")
+                  : percent + tr("% used or reserved")}
             </small>
           </span>
           {percent !== null && (
@@ -73,11 +76,11 @@ export function StorageMeter({
           sideOffset={12}
           collisionPadding={12}
           role="dialog"
-          aria-label="Filesystem storage usage"
+          aria-label={tr("Filesystem storage usage")}
         >
           {valid ? (
             <UsageMeter
-              label={data!.label}
+              label={tr(data!.label)}
               limit={data!.totalBytes! / 1024 ** 3}
               unit="GiB"
               decimals={1}
@@ -85,25 +88,26 @@ export function StorageMeter({
               segments={[
                 {
                   id: "used",
-                  label: "Used & reserved",
+                  label: tr("Used & reserved"),
                   value: data!.usedBytes! / 1024 ** 3,
                 },
               ]}
             />
           ) : (
             <>
-              <h3>Usage unavailable</h3>
-              <p>The filesystem measurement could not be read.</p>
+              <h3>{tr("Usage unavailable")}</h3>
+              <p>{tr("The filesystem measurement could not be read.")}</p>
             </>
           )}
           <p className="helper">
-            Whole filesystem backing application data. Includes other files and
-            reserved space; this is not a DAM quota or a sum of library and
-            temporary transfers.
+            {tr(
+              "Whole filesystem backing application data. Includes other files and reserved space; this is not a DAM quota or a sum of library and temporary transfers.",
+            )}
           </p>
           {data?.measuredAt && (
             <small>
-              Measured {new Date(data.measuredAt).toLocaleTimeString()}
+              {tr("Measured ")}
+              {new Date(data.measuredAt).toLocaleTimeString(locale)}
             </small>
           )}
           <button
@@ -111,7 +115,7 @@ export function StorageMeter({
             onClick={() => void load()}
             disabled={busy}
           >
-            Refresh measurement
+            {tr("Refresh measurement")}
           </button>
         </Popover.Content>
       </Popover.Portal>

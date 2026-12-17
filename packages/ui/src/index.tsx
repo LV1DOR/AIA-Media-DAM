@@ -1,4 +1,7 @@
 "use client";
+import { useI18n } from "./components/locale-provider";
+import { LocaleSwitcher } from "./components/locale-switcher";
+
 import React, {
   useState,
   useEffect,
@@ -69,7 +72,6 @@ import {
 } from "./lib/gallery-model";
 const AssetViewer = React.lazy(() => import("./components/asset-viewer"));
 import {
-  formatBytes,
   MAX_CHUNK,
   isEditorialField,
   type Staff,
@@ -94,11 +96,11 @@ import { SignInBackground } from "./components/sign-in-background";
 import { AccountCreation } from "./components/account-creation";
 import GlassSurface from "./components/react-bits/GlassSurface";
 import { ExpiryCountdown, useExpiry } from "./components/expiry-countdown";
-const when = (value: string) => {
+const when = (value: string, locale = "en-GB") => {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "—"
-    : date.toLocaleString(undefined, {
+    : date.toLocaleString(locale, {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -129,12 +131,13 @@ function Brand({
   product?: Product;
   light?: boolean;
 }) {
+  const { tr } = useI18n();
   return (
     <a className={"brand " + (light ? "light" : "")} href="/">
       <img className="brand-logo" src="/aia-logo.png" alt="AIA" />
       <span className="brand-name">
         {product === "media" ? "Media" : "Transfer"}
-        <small>ALGARVE INTERNATIONAL CIRCUIT</small>
+        <small>{tr("ALGARVE INTERNATIONAL CIRCUIT")}</small>
       </span>
     </a>
   );
@@ -179,6 +182,7 @@ function Modal({
   inline?: boolean;
   className?: string;
 }) {
+  const { tr } = useI18n();
   const opener = useRef<Element | null>(
     typeof document === "undefined" ? null : document.activeElement,
   );
@@ -225,7 +229,7 @@ function Modal({
             </Dialog.Title>
             <button
               className="icon-button"
-              aria-label="Close dialog"
+              aria-label={tr("Close dialog")}
               onClick={onClose}
             >
               <X size={20} />
@@ -238,10 +242,11 @@ function Modal({
   );
 }
 function ErrorText({ error }: { error: string }) {
+  const { errorText } = useI18n();
   return error ? (
     <p className="error" role="alert">
       <AlertCircle size={16} />
-      {error}
+      {errorText(error)}
     </p>
   ) : null;
 }
@@ -252,6 +257,7 @@ function Login({
   product: Product;
   onLogin: () => void;
 }) {
+  const { tr } = useI18n();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [recovering, setRecovering] = useState(false),
@@ -279,6 +285,7 @@ function Login({
   }
   return (
     <div className="login-screen centered-sign-in">
+      <LocaleSwitcher floating />
       <AnimationControls floating />
       <SignInBackground />
       <main className="login-panel">
@@ -305,27 +312,27 @@ function Login({
             />
           ) : (
             <>
-              <h2>Your workspace awaits.</h2>
-              <p>Sign in with your staff account.</p>
+              <h2>{tr("Your workspace awaits.")}</h2>
+              <p>{tr("Sign in with your staff account.")}</p>
               <form onSubmit={submit}>
                 <label>
-                  Username
+                  {tr("Username")}
                   <input
                     name="username"
                     autoComplete="username"
                     required
                     autoFocus
-                    placeholder="Your username"
+                    placeholder={tr("Your username")}
                   />
                 </label>
                 <label>
-                  Password
+                  {tr("Password")}
                   <input
                     name="password"
                     type="password"
                     autoComplete="current-password"
                     required
-                    placeholder="Your password"
+                    placeholder={tr("Your password")}
                   />
                 </label>
                 <ErrorText error={error} />
@@ -335,7 +342,7 @@ function Login({
                   ) : (
                     <ArrowRight size={18} />
                   )}
-                  Sign in
+                  {tr("Sign in")}
                 </button>
                 <button
                   className="text-button"
@@ -343,7 +350,7 @@ function Login({
                   disabled={busy}
                   onClick={() => setRecovering(true)}
                 >
-                  Forgot password?
+                  {tr("Forgot password?")}
                 </button>
               </form>
             </>
@@ -351,10 +358,11 @@ function Login({
           <div className="login-note">
             <ShieldCheck size={18} />
             <span>
-              Staff access only.
+              {tr("Staff access only.")}
               <br />
-              Contact your AIA administrator for account or authenticator
-              recovery.
+              {tr(
+                "Contact your AIA administrator for account or authenticator recovery.",
+              )}
             </span>
           </div>
         </div>
@@ -369,6 +377,7 @@ function MfaSetup({
   onDone: () => void;
   required?: boolean;
 }) {
+  const { tr } = useI18n();
   const [setup, setSetup] = useState<{ uri: string; secret: string } | null>(
       null,
     ),
@@ -399,16 +408,16 @@ function MfaSetup({
       <span className="large-icon">
         <ShieldCheck />
       </span>
-      <h2>Secure your staff account</h2>
+      <h2>{tr("Secure your staff account")}</h2>
       <p>
         {required
-          ? "Administrator accounts require an authenticator."
-          : "Add an authenticator for an extra layer of protection."}{" "}
-        Use an authenticator app to scan this code.
+          ? tr("Administrator accounts require an authenticator.")
+          : tr("Add an authenticator for an extra layer of protection.")}{" "}
+        {tr("Use an authenticator app to scan this code.")}
       </p>
       {!setup ? (
         <button className="button primary" onClick={start}>
-          Set up authenticator
+          {tr("Set up authenticator")}
         </button>
       ) : (
         <>
@@ -416,12 +425,12 @@ function MfaSetup({
             <QRCodeSVG value={setup.uri} size={176} />
           </div>
           <details>
-            <summary>Enter a setup key instead</summary>
+            <summary>{tr("Enter a setup key instead")}</summary>
             <code className="secret-key">{setup.secret}</code>
           </details>
           <form onSubmit={confirm}>
             <label>
-              Code from your authenticator
+              {tr("Code from your authenticator")}
               <input
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
@@ -438,7 +447,7 @@ function MfaSetup({
               ) : (
                 <Check size={16} />
               )}
-              Confirm setup
+              {tr("Confirm setup")}
             </button>
           </form>
         </>
@@ -448,6 +457,7 @@ function MfaSetup({
   );
 }
 export function Workspace({ product }: { product: Product }) {
+  const { tr, locale } = useI18n();
   const [user, setUser] = useState<Staff | null>(null),
     [loading, setLoading] = useState(true),
     [needsMfa, setNeedsMfa] = useState(false),
@@ -835,13 +845,14 @@ export function Workspace({ product }: { product: Product }) {
       <div className="startup">
         <Brand product={product} />
         <Loader2 className="spin" />
-        <span>Opening your workspace…</span>
+        <span>{tr("Opening your workspace…")}</span>
       </div>
     );
   if (!user) return <Login product={product} onLogin={refreshUser} />;
   if (needsMfa)
     return (
       <div className="enrollment-page">
+        <LocaleSwitcher floating />
         <AnimationControls floating />
         <Brand product={product} />
         <MfaSetup required onDone={refreshUser} />
@@ -852,7 +863,7 @@ export function Workspace({ product }: { product: Product }) {
             void refreshUser();
           }}
         >
-          Sign out
+          {tr("Sign out")}
         </button>
       </div>
     );
@@ -945,25 +956,31 @@ export function Workspace({ product }: { product: Product }) {
             <div>
               <h1>
                 {section === "pending"
-                  ? "Pending approval"
+                  ? tr("Pending approval")
                   : section === "archive"
-                    ? "Archive"
+                    ? tr("Archive")
                     : section === "library"
-                      ? "Media library"
+                      ? tr("Media library")
                       : section === "collections"
-                        ? "Collections"
-                        : "Transfers"}
+                        ? tr("Collections")
+                        : tr("Transfers")}
               </h1>
               <p>
                 {section === "pending"
-                  ? "Review submitted media before publishing it to the library."
+                  ? tr(
+                      "Review submitted media before publishing it to the library.",
+                    )
                   : section === "archive"
-                    ? "Browse archived media, restore it or permanently delete it."
+                    ? tr(
+                        "Browse archived media, restore it or permanently delete it.",
+                      )
                     : section === "library"
-                      ? "Your photography and films, in one place."
+                      ? tr("Your photography and films, in one place.")
                       : section === "collections"
-                        ? "Curated selections for every project and event."
-                        : "Send files securely and share media with external partners, teams and agencies."}
+                        ? tr("Curated selections for every project and event.")
+                        : tr(
+                            "Send files securely and share media with external partners, teams and agencies.",
+                          )}
               </p>
             </div>
           </div>
@@ -991,7 +1008,7 @@ export function Workspace({ product }: { product: Product }) {
                       ) : (
                         <Layers size={16} />
                       )}
-                      <span>{label}</span>
+                      <span>{tr(label)}</span>
                     </button>
                   ))}
                 </div>
@@ -1002,16 +1019,16 @@ export function Workspace({ product }: { product: Product }) {
                     onClick={() => setFilterOpen(!filterOpen)}
                   >
                     <SlidersHorizontal size={14} />
-                    Filters
+                    {tr("Filters")}
                   </button>
                   <select
-                    aria-label="Sort each media group"
+                    aria-label={tr("Sort each media group")}
                     value={sort}
                     onChange={(e) => setSort(e.target.value as GallerySort)}
                   >
-                    <option value="recent">Newest first</option>
-                    <option value="oldest">Oldest in each group</option>
-                    <option value="name">Name in each group</option>
+                    <option value="recent">{tr("Newest first")}</option>
+                    <option value="oldest">{tr("Oldest in each group")}</option>
+                    <option value="name">{tr("Name in each group")}</option>
                   </select>
                   <div className="view-toggle">
                     {(["grid", "masonry", "list"] as const).map((mode) => (
@@ -1048,7 +1065,7 @@ export function Workspace({ product }: { product: Product }) {
                           }));
                         }}
                         placeholder={
-                          field === "year" ? "e.g. 2026" : "Search " + field
+                          field === "year" ? "e.g. 2026" : tr("Search ") + field
                         }
                       />
                     </label>
@@ -1063,19 +1080,20 @@ export function Workspace({ product }: { product: Product }) {
                       })
                     }
                   >
-                    Clear filters
+                    {tr("Clear filters")}
                   </button>
                 </div>
               )}
               <div className="results-line">
                 <span>
                   {busy
-                    ? "Finding media…"
-                    : `${total.toLocaleString()} ${total === 1 ? "asset" : "assets"}`}
+                    ? tr("Finding media…")
+                    : `${total.toLocaleString(locale)} ${total === 1 ? tr("asset") : tr("assets")}`}
                   {query && (
                     <>
                       {" "}
-                      matching <strong>“{query}”</strong>
+                      {tr("matching ")}
+                      <strong>“{query}”</strong>
                     </>
                   )}
                 </span>
@@ -1087,10 +1105,10 @@ export function Workspace({ product }: { product: Product }) {
                   onClick={() => void selectAll()}
                 >
                   {selectingAll
-                    ? "Selecting all…"
+                    ? tr("Selecting all…")
                     : selected.size === total && total > 0
-                      ? "Deselect all"
-                      : "Select all"}
+                      ? tr("Deselect all")
+                      : tr("Select all")}
                 </button>
               </div>
               {selected.size > 0 && !selectingAll && (
@@ -1102,9 +1120,15 @@ export function Workspace({ product }: { product: Product }) {
                       selectionAnchor.current = null;
                     }}
                   >
-                    <X size={18} /> Done
+                    <X size={18} />
+                    {tr(" Done")}
                   </button>
-                  <strong aria-live="polite">{selected.size} selected</strong>
+                  <strong aria-live="polite">
+                    {selected.size}
+                    {locale === "pt-PT" && selected.size === 1
+                      ? " selecionado"
+                      : tr(" selected")}
+                  </strong>
                   {user.role !== "marketer" && (
                     <button
                       className="button small light"
@@ -1115,8 +1139,8 @@ export function Workspace({ product }: { product: Product }) {
                       }
                     >
                       {libraryState === 2
-                        ? "Restore selected"
-                        : "Archive selected"}
+                        ? tr("Restore selected")
+                        : tr("Archive selected")}
                     </button>
                   )}
                   {user.role === "admin" && libraryState === 2 && (
@@ -1124,7 +1148,8 @@ export function Workspace({ product }: { product: Product }) {
                       className="button small danger"
                       onClick={() => setBulkAction("delete")}
                     >
-                      <Trash2 size={16} /> Delete selected permanently
+                      <Trash2 size={16} />
+                      {tr(" Delete selected permanently")}
                     </button>
                   )}
                   {user.role !== "marketer" && (
@@ -1132,7 +1157,8 @@ export function Workspace({ product }: { product: Product }) {
                       className="button small light"
                       onClick={() => setBulkTags(true)}
                     >
-                      <Tags size={16} /> Edit tags
+                      <Tags size={16} />
+                      {tr(" Edit tags")}
                     </button>
                   )}
                   <button
@@ -1140,7 +1166,7 @@ export function Workspace({ product }: { product: Product }) {
                     disabled={selected.size > 100}
                     title={
                       selected.size > 100
-                        ? "Download up to 100 originals at a time"
+                        ? tr("Download up to 100 originals at a time")
                         : undefined
                     }
                     onClick={() => {
@@ -1155,14 +1181,14 @@ export function Workspace({ product }: { product: Product }) {
                       );
                     }}
                   >
-                    Download
+                    {tr("Download")}
                   </button>
                   {user.role !== "marketer" && (
                     <button
                       className="button small light"
                       onClick={() => setBulkEditing(true)}
                     >
-                      Edit metadata
+                      {tr("Edit metadata")}
                     </button>
                   )}
                   <button
@@ -1170,26 +1196,26 @@ export function Workspace({ product }: { product: Product }) {
                     disabled={libraryState !== 0 || selected.size > 100}
                     title={
                       selected.size > 100
-                        ? "Share up to 100 assets at a time"
+                        ? tr("Share up to 100 assets at a time")
                         : undefined
                     }
                     onClick={() => setShareAssets(selectedAssets)}
                   >
                     <Send size={16} />
-                    Share
+                    {tr("Share")}
                   </button>
                   <button
                     className="button small light"
                     disabled={selected.size > 100}
                     title={
                       selected.size > 100
-                        ? "Add up to 100 assets at a time"
+                        ? tr("Add up to 100 assets at a time")
                         : undefined
                     }
                     onClick={() => setCollectionDialog(true)}
                   >
                     <FolderPlus size={16} />
-                    Add to collection
+                    {tr("Add to collection")}
                   </button>
                   {/^!collection\d+$/.test(query) && (
                     <button
@@ -1199,27 +1225,28 @@ export function Workspace({ product }: { product: Product }) {
                         void removeCollectionMembers(Number(query.slice(11)))
                       }
                     >
-                      Remove from collection
+                      {tr("Remove from collection")}
                     </button>
                   )}
                   <button
                     className="text-button"
                     onClick={() => setSelected(new Set())}
                   >
-                    Clear selection
+                    {tr("Clear selection")}
                   </button>
                 </div>
               )}
               {!user.libraryAccess ? (
                 <div className="empty-state">
                   <Lock size={34} />
-                  <h3>Library access is not assigned</h3>
+                  <h3>{tr("Library access is not assigned")}</h3>
                   <p>
-                    Your account can use AIA Transfer. Ask an administrator to
-                    add library access.
+                    {tr(
+                      "Your account can use AIA Transfer. Ask an administrator to add library access.",
+                    )}
                   </p>
                   <a className="button secondary" href={origins.transferUrl}>
-                    Open Transfer
+                    {tr("Open Transfer")}
                     <ArrowUpRight size={16} />
                   </a>
                 </div>
@@ -1230,21 +1257,25 @@ export function Workspace({ product }: { product: Product }) {
                   <ImageIcon size={36} />
                   <h3>
                     {query
-                      ? "No matching media"
+                      ? tr("No matching media")
                       : libraryState === -1
-                        ? "No media awaiting approval"
+                        ? tr("No media awaiting approval")
                         : libraryState === 2
-                          ? "The archive is empty"
-                          : "A fresh perspective starts here"}
+                          ? tr("The archive is empty")
+                          : tr("A fresh perspective starts here")}
                   </h3>
                   <p>
                     {query
-                      ? "Try a different search or clear your filters."
+                      ? tr("Try a different search or clear your filters.")
                       : libraryState === -1
-                        ? "New submissions will appear here for administrator review."
+                        ? tr(
+                            "New submissions will appear here for administrator review.",
+                          )
                         : libraryState === 2
-                          ? "Archived media will appear here."
-                          : "Upload your first photos and films to the library."}
+                          ? tr("Archived media will appear here.")
+                          : tr(
+                              "Upload your first photos and films to the library.",
+                            )}
                   </p>
                   {query && (
                     <button
@@ -1254,7 +1285,7 @@ export function Workspace({ product }: { product: Product }) {
                         setSearchChips([]);
                       }}
                     >
-                      Clear search
+                      {tr("Clear search")}
                     </button>
                   )}
                 </div>
@@ -1288,20 +1319,22 @@ export function Workspace({ product }: { product: Product }) {
               {busy ? (
                 <div className="loading-row">
                   <Loader2 className="spin" />
-                  Loading collections…
+                  {tr("Loading collections…")}
                 </div>
               ) : !collections.some(
                   (c) => !String(c.name).startsWith("[AIA Transfer]"),
                 ) ? (
                 <div className="empty-state">
                   <FolderPlus size={36} />
-                  <h3>A place for your next project</h3>
-                  <p>Create a collection to keep related media together.</p>
+                  <h3>{tr("A place for your next project")}</h3>
+                  <p>
+                    {tr("Create a collection to keep related media together.")}
+                  </p>
                   <button
                     className="button secondary"
                     onClick={() => setCollectionDialog(true)}
                   >
-                    Create collection
+                    {tr("Create collection")}
                   </button>
                 </div>
               ) : (
@@ -1322,11 +1355,11 @@ export function Workspace({ product }: { product: Product }) {
                         >
                           <div className="collection-art">
                             <Folder size={46} />
-                            <span>COLLECTION</span>
+                            <span>{tr("COLLECTION")}</span>
                           </div>
-                          <strong>{c.name || "Untitled collection"}</strong>
+                          <strong>{c.name || tr("Untitled collection")}</strong>
                           <span>
-                            Open collection
+                            {tr("Open collection")}
                             <ArrowRight size={16} />
                           </span>
                         </button>
@@ -1339,19 +1372,19 @@ export function Workspace({ product }: { product: Product }) {
                               setCollectionDialog(true);
                             }}
                           >
-                            Rename
+                            {tr("Rename")}
                           </button>
                           <button
                             className="text-button"
                             onClick={() => void shareCollection(Number(c.ref))}
                           >
-                            Share collection
+                            {tr("Share collection")}
                           </button>
                           <button
                             className="text-button"
                             onClick={() => setDeleteCollection(c)}
                           >
-                            Delete collection
+                            {tr("Delete collection")}
                           </button>
                         </div>
                       </article>
@@ -1386,8 +1419,8 @@ export function Workspace({ product }: { product: Product }) {
           <footer className="content-footer">
             <span>Autódromo Internacional do Algarve</span>
             <span>
-              AIA {product === "media" ? "Media" : "Transfer"} · Creative
-              workspace
+              AIA {product === "media" ? "Media" : "Transfer"}
+              {tr(" · Creative workspace")}
             </span>
           </footer>
         </main>
@@ -1395,8 +1428,11 @@ export function Workspace({ product }: { product: Product }) {
       {toast && (
         <div className="toast" role="status">
           <CheckCircle2 size={18} />
-          {toast}
-          <button aria-label="Dismiss message" onClick={() => setToast("")}>
+          {tr(toast)}
+          <button
+            aria-label={tr("Dismiss message")}
+            onClick={() => setToast("")}
+          >
             <X size={15} />
           </button>
         </div>
@@ -1434,7 +1470,7 @@ export function Workspace({ product }: { product: Product }) {
         <Suspense
           fallback={
             <div className="toast" role="status">
-              Opening fullscreen viewer…
+              {tr("Opening fullscreen viewer…")}
             </div>
           }
         >
@@ -1547,25 +1583,29 @@ export function Workspace({ product }: { product: Product }) {
       )}
       {collectionDialog && (
         <Modal
-          title={collectionTarget ? "Rename collection" : "Add to collection"}
+          title={
+            collectionTarget ? tr("Rename collection") : tr("Add to collection")
+          }
           onClose={() => setCollectionDialog(false)}
         >
           <form className="dialog-form" onSubmit={createCollection}>
             <p className="muted">
               {selected.size
-                ? `${selected.size} selected assets will be added.`
+                ? tr("{v0} selected assets will be added.", {
+                    v0: selected.size,
+                  })
                 : collectionTarget
-                  ? "Choose a new name for this collection."
-                  : "Give your new collection a name."}
+                  ? tr("Choose a new name for this collection.")
+                  : tr("Give your new collection a name.")}
             </p>
             {!collectionTarget && selected.size > 0 && (
               <label>
-                Destination
+                {tr("Destination")}
                 <select
                   value={existingCollection}
                   onChange={(e) => setExistingCollection(e.target.value)}
                 >
-                  <option value="">Create a new collection</option>
+                  <option value="">{tr("Create a new collection")}</option>
                   {collections
                     .filter((c) => !String(c.name).startsWith("[AIA Transfer]"))
                     .map((c) => (
@@ -1578,14 +1618,14 @@ export function Workspace({ product }: { product: Product }) {
             )}
             {!existingCollection && (
               <label>
-                Collection name
+                {tr("Collection name")}
                 <input
                   required
                   autoFocus
                   maxLength={100}
                   value={collectionName}
                   onChange={(e) => setCollectionName(e.target.value)}
-                  placeholder="For example, Race weekend highlights"
+                  placeholder={tr("For example, Race weekend highlights")}
                 />
               </label>
             )}
@@ -1595,17 +1635,17 @@ export function Workspace({ product }: { product: Product }) {
                 className="button secondary"
                 onClick={() => setCollectionDialog(false)}
               >
-                Cancel
+                {tr("Cancel")}
               </button>
               <button className="button primary" disabled={collectionBusy}>
                 <FolderPlus size={17} />
                 {collectionBusy
-                  ? "Saving?"
+                  ? tr("Saving?")
                   : collectionTarget
-                    ? "Save name"
+                    ? tr("Save name")
                     : existingCollection
-                      ? "Add selected assets"
-                      : "Create collection"}
+                      ? tr("Add selected assets")
+                      : tr("Create collection")}
               </button>
             </div>
           </form>
@@ -1626,6 +1666,7 @@ function BulkLifecycle({
   onClose: () => void;
   onChanged: (remaining: number[]) => void;
 }) {
+  const { tr, locale } = useI18n();
   // Capture the reviewed selection; refreshing the gallery cannot change targets.
   const [targets] = useState(() => assets.map((a) => a.id));
   const [busy, setBusy] = useState(false),
@@ -1665,27 +1706,31 @@ function BulkLifecycle({
     action === "delete"
       ? "Permanently delete"
       : action === "archive"
-        ? "Archive"
+        ? locale === "pt-PT"
+          ? "Mover para o lixo"
+          : "Archive"
         : "Restore";
   return (
     <Modal
-      title={label + " selected media"}
+      title={tr(label) + tr(" selected media")}
       onClose={() => {
         if (!busy) onClose();
       }}
     >
       <form className="dialog-form" onSubmit={save}>
         <p>
-          {label} {remaining?.length ?? targets.length} selected assets?
+          {tr(label)} {remaining?.length ?? targets.length}
+          {tr(" selected assets?")}
         </p>
         {action === "delete" ? (
           <>
             <p>
-              This permanently removes the originals, previews and collection
-              memberships. It cannot be undone.
+              {tr(
+                "This permanently removes the originals, previews and collection memberships. It cannot be undone.",
+              )}
             </p>
             <label>
-              Type DELETE to confirm
+              {tr("Type DELETE to confirm")}
               <input
                 value={confirmation}
                 onChange={(e) => setConfirmation(e.target.value)}
@@ -1697,20 +1742,30 @@ function BulkLifecycle({
         ) : (
           <p>
             {action === "archive"
-              ? "Media will move to Archive and can be restored. Existing share links will stop delivering it."
-              : "Media will return to the library. Pending submissions still require administrator approval."}
+              ? tr(
+                  "Media will move to Archive and can be restored. Existing share links will stop delivering it.",
+                )
+              : tr(
+                  "Media will return to the library. Pending submissions still require administrator approval.",
+                )}
           </p>
         )}
         <ErrorText error={error} />
         {busy && (
           <p role="status">
-            Processed {progress} of {(remaining ?? targets).length} assets…
+            {tr("Processed ")}
+            {progress}
+            {tr(" of ")}
+            {(remaining ?? targets).length}
+            {tr(" assets…")}
           </p>
         )}
         {remaining && remaining.length > 0 && (
           <p role="alert">
-            {remaining.length} assets were not changed. Completed changes remain
-            saved. Retry only these assets.
+            {remaining.length}
+            {tr(
+              " assets were not changed. Completed changes remain saved. Retry only these assets.",
+            )}
           </p>
         )}
         <div className="modal-actions">
@@ -1720,7 +1775,7 @@ function BulkLifecycle({
             disabled={busy}
             onClick={onClose}
           >
-            Close
+            {tr("Close")}
           </button>
           <button
             className={"button " + (action === "delete" ? "danger" : "primary")}
@@ -1731,8 +1786,8 @@ function BulkLifecycle({
             {busy
               ? "Applying…"
               : remaining
-                ? "Retry remaining assets"
-                : label + " selected assets"}
+                ? tr("Retry remaining assets")
+                : tr(label) + tr(" selected assets")}
           </button>
         </div>
       </form>
@@ -1749,12 +1804,13 @@ function DeleteCollection({
   onClose: () => void;
   onDeleted: () => void;
 }) {
+  const { tr } = useI18n();
   const [name, setName] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   return (
     <Modal
-      title="Delete collection"
+      title={tr("Delete collection")}
       onClose={() => {
         if (!busy) onClose();
       }}
@@ -1776,11 +1832,12 @@ function DeleteCollection({
         }}
       >
         <p>
-          Delete “{collection.name}”? All images and videos remain in the
-          library.
+          {tr("Delete “")}
+          {collection.name}
+          {tr("”? All images and videos remain in the library.")}
         </p>
         <label>
-          Type the collection name to confirm
+          {tr("Type the collection name to confirm")}
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -1796,13 +1853,13 @@ function DeleteCollection({
             disabled={busy}
             onClick={onClose}
           >
-            Cancel
+            {tr("Cancel")}
           </button>
           <button
             className="button danger"
             disabled={busy || name !== collection.name}
           >
-            Confirm collection deletion
+            {tr("Confirm collection deletion")}
           </button>
         </div>
       </form>
@@ -1819,6 +1876,7 @@ function BulkMetadata({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const { tr } = useI18n();
   const [fields, setFields] = useState<Field[]>([]),
     [field, setField] = useState(""),
     [value, setValue] = useState(""),
@@ -1864,31 +1922,32 @@ function BulkMetadata({
     }
   }
   return (
-    <Modal title="Edit selected media" onClose={onClose}>
+    <Modal title={tr("Edit selected media")} onClose={onClose}>
       <form className="dialog-form" onSubmit={save}>
         <p>
-          Replace one metadata value on {assets.length} selected assets. Native
-          permissions apply to every file.
+          {tr("Replace one metadata value on ")}
+          {assets.length}
+          {tr(" selected assets. Native permissions apply to every file.")}
         </p>
         <label>
-          Field
+          {tr("Field")}
           <select
             required
             value={field}
             onChange={(e) => setField(e.target.value)}
           >
-            <option value="">Choose a field</option>
+            <option value="">{tr("Choose a field")}</option>
             {fields
               .filter((f) => [0, 1, 9].includes(f.type))
               .map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.title}
+                  {tr(f.title)}
                 </option>
               ))}
           </select>
         </label>
         <label>
-          New value
+          {tr("New value")}
           <textarea
             maxLength={5000}
             value={value}
@@ -1896,17 +1955,18 @@ function BulkMetadata({
           />
         </label>
         <p className="helper">
-          An empty value clears this field. For controlled vocabulary fields,
-          use existing native values. Each asset is saved independently.
+          {tr(
+            "An empty value clears this field. For controlled vocabulary fields, use existing native values. Each asset is saved independently.",
+          )}
         </p>
         <ErrorText error={error} />
-        {message && <p role="status">{message}</p>}
+        {message && <p role="status">{tr(message)}</p>}
         <div className="modal-actions">
           <button type="button" className="button secondary" onClick={onClose}>
-            Close
+            {tr("Close")}
           </button>
           <button className="button primary" disabled={busy || !field}>
-            {busy ? "Saving…" : "Apply to selection"}
+            {busy ? "Saving…" : tr("Apply to selection")}
           </button>
         </div>
       </form>
@@ -1929,6 +1989,7 @@ function AssetDetail({
   onShare: (asset: Asset) => void;
   onCollection: (ref: number) => void;
 }) {
+  const { tr, locale } = useI18n();
   const [data, setData] = useState<{
       asset: Asset;
       fields: Field[];
@@ -2003,7 +2064,7 @@ function AssetDetail({
   }
   return (
     <Modal
-      title={data?.asset.title || "Asset details"}
+      title={data?.asset.title || tr("Asset details")}
       onClose={onClose}
       wide
       panel
@@ -2012,14 +2073,16 @@ function AssetDetail({
       {!data ? (
         <div className="loading-row">
           <Loader2 className="spin" />
-          Loading asset…
+          {tr("Loading asset…")}
         </div>
       ) : (
         <>
           <div className="detail-preview">
             {previewFailed ? (
               <p className="muted" role="status">
-                Preview unavailable. You can download the original below.
+                {tr(
+                  "Preview unavailable. You can download the original below.",
+                )}
               </p>
             ) : data.asset.kind === "video" ? (
               <video
@@ -2044,10 +2107,13 @@ function AssetDetail({
                   "status " + (data.asset.state === 0 ? "active" : "draft")
                 }
               >
-                {stateLabel(data.asset.state)}
+                {tr(stateLabel(data.asset.state))}
               </span>
               <span>{data.asset.extension.toUpperCase()}</span>
-              <span>Asset #{id}</span>
+              <span>
+                {tr("Asset #")}
+                {id}
+              </span>
             </div>
             <div className="detail-actions">
               <a
@@ -2056,7 +2122,7 @@ function AssetDetail({
                 download
               >
                 <ArrowDownToLine size={17} />
-                Download original
+                {tr("Download original")}
               </a>
               {data.asset.state === 0 && data.asset.access === 0 && (
                 <button
@@ -2064,7 +2130,7 @@ function AssetDetail({
                   onClick={() => onShare(data.asset)}
                 >
                   <Send size={17} />
-                  Share
+                  {tr("Share")}
                 </button>
               )}
               {user.role !== "marketer" && (
@@ -2072,18 +2138,18 @@ function AssetDetail({
                   className="button secondary"
                   onClick={() => setEditing(!editing)}
                 >
-                  {editing ? "Cancel editing" : "Edit metadata"}
+                  {editing ? tr("Cancel editing") : tr("Edit metadata")}
                 </button>
               )}
             </div>
             <section
               className="detail-collections"
-              aria-label="Collection membership"
+              aria-label={tr("Collection membership")}
             >
-              <h3>Collections</h3>
+              <h3>{tr("Collections")}</h3>
               {data.collectionsAvailable === false ? (
                 <p className="muted">
-                  Collection membership is temporarily unavailable.
+                  {tr("Collection membership is temporarily unavailable.")}
                 </p>
               ) : data.collections?.length ? (
                 <div>
@@ -2095,12 +2161,14 @@ function AssetDetail({
                       onClick={() => onCollection(c.ref)}
                     >
                       <Folder size={14} />
-                      {c.name || "Untitled collection"}
+                      {c.name || tr("Untitled collection")}
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="muted">Not in an accessible collection.</p>
+                <p className="muted">
+                  {tr("Not in an accessible collection.")}
+                </p>
               )}
             </section>
             <form onSubmit={save}>
@@ -2110,7 +2178,7 @@ function AssetDetail({
                   .map((f) => (
                     <div className="metadata-item" key={f.id}>
                       <label>
-                        {f.title || f.name}
+                        {tr(f.title || f.name)}
                         {editing && [2, 3].includes(f.type) ? (
                           <select
                             multiple={f.type === 2}
@@ -2139,8 +2207,8 @@ function AssetDetail({
                             {f.type === 3 && (
                               <option value="">
                                 {fieldOptions[f.id]
-                                  ? "Not set"
-                                  : "Loading choices…"}
+                                  ? tr("Not set")
+                                  : tr("Loading choices…")}
                               </option>
                             )}
                             {fieldOptions[f.id]?.map((option) => (
@@ -2172,20 +2240,20 @@ function AssetDetail({
                   ) : (
                     <Check size={16} />
                   )}
-                  Save metadata
+                  {tr("Save metadata")}
                 </button>
               )}
             </form>
             {user.role !== "marketer" && (
               <div className="asset-lifecycle">
-                <span>ASSET LIFECYCLE</span>
+                <span>{tr("ASSET LIFECYCLE")}</span>
                 {data.asset.state === -1 && user.role === "admin" && (
                   <button
                     className="button small primary"
                     disabled={busy}
                     onClick={() => updateState(0)}
                   >
-                    Approve and publish
+                    {tr("Approve and publish")}
                   </button>
                 )}
                 {data.asset.state === 2 && (
@@ -2194,7 +2262,7 @@ function AssetDetail({
                     disabled={busy}
                     onClick={() => updateState(0)}
                   >
-                    Restore to library
+                    {tr("Restore to library")}
                   </button>
                 )}
                 {data.asset.state !== 2 && (
@@ -2203,7 +2271,7 @@ function AssetDetail({
                     disabled={busy}
                     onClick={() => updateState(2)}
                   >
-                    Archive
+                    {locale === "pt-PT" ? "Mover para o lixo" : tr("Archive")}
                   </button>
                 )}
                 {data.asset.state === 2 && user.role === "admin" && (
@@ -2212,7 +2280,7 @@ function AssetDetail({
                     disabled={busy}
                     onClick={() => setDeleteOpen(true)}
                   >
-                    Delete permanently
+                    {tr("Delete permanently")}
                   </button>
                 )}
                 {deleteOpen && data.asset.state === 2 && (
@@ -2236,11 +2304,14 @@ function AssetDetail({
                     }}
                   >
                     <p>
-                      This permanently removes the original, previews and
-                      collection memberships. It cannot be undone.
+                      {tr(
+                        "This permanently removes the original, previews and collection memberships. It cannot be undone.",
+                      )}
                     </p>
                     <label>
-                      Type asset number {id} to confirm
+                      {tr("Type asset number ")}
+                      {id}
+                      {tr(" to confirm")}
                       <input
                         name="resourceId"
                         inputMode="numeric"
@@ -2254,10 +2325,10 @@ function AssetDetail({
                       type="button"
                       onClick={() => setDeleteOpen(false)}
                     >
-                      Cancel deletion
+                      {tr("Cancel deletion")}
                     </button>
                     <button className="button primary" disabled={busy}>
-                      Confirm permanent deletion
+                      {tr("Confirm permanent deletion")}
                     </button>
                   </form>
                 )}
@@ -2294,23 +2365,25 @@ function TransferFields({
   limit: string;
   setLimit: (s: string) => void;
 }) {
+  const { tr } = useI18n();
   if (compact)
     return (
       <div className="compact-transfer-fields">
         <label>
-          Transfer title
+          {tr("Transfer title")}
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
             required
-            placeholder="Give this handoff a name"
+            placeholder={tr("Give this handoff a name")}
           />
         </label>
         <div className="form-grid">
           <label>
             <span>
-              <Clock size={15} /> Link expiry
+              <Clock size={15} />
+              {tr(" Link expiry")}
             </span>
             <select
               value={days}
@@ -2318,30 +2391,32 @@ function TransferFields({
             >
               {[1, 3, 7, 14, 30].map((n) => (
                 <option key={n} value={n}>
-                  After {n} {n === 1 ? "day" : "days"}
+                  {tr("After ")}
+                  {n} {n === 1 ? tr("day") : tr("days")}
                 </option>
               ))}
             </select>
           </label>
           <label>
             <span>
-              <Lock size={15} /> Password (optional)
+              <Lock size={15} />
+              {tr(" Password (optional)")}
             </span>
             <input
-              aria-label="Transfer password optional"
+              aria-label={tr("Transfer password optional")}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               maxLength={128}
               autoComplete="new-password"
-              placeholder="Add a password"
+              placeholder={tr("Add a password")}
             />
           </label>
         </div>
         <details>
-          <summary>Message & download limit</summary>
+          <summary>{tr("Message & download limit")}</summary>
           <label>
-            Message optional
+            {tr("Message optional")}
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -2350,14 +2425,14 @@ function TransferFields({
             />
           </label>
           <label>
-            Downloads allowed
+            {tr("Downloads allowed")}
             <input
               type="number"
               value={limit}
               min={1}
               max={10000}
               onChange={(e) => setLimit(e.target.value)}
-              placeholder="Unlimited"
+              placeholder={tr("Unlimited")}
             />
           </label>
         </details>
@@ -2366,30 +2441,31 @@ function TransferFields({
   return (
     <>
       <label>
-        Transfer title
+        {tr("Transfer title")}
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={120}
           required
-          placeholder="Give this handoff a name"
+          placeholder={tr("Give this handoff a name")}
         />
       </label>
       <label>
-        Message <span className="muted">optional</span>
+        {tr("Message ")}
+        <span className="muted">{tr("optional")}</span>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={1000}
           rows={2}
-          placeholder="A little context for the recipient"
+          placeholder={tr("A little context for the recipient")}
         />
       </label>
       <div className="form-grid">
         <label>
           <span>
             <Clock size={14} />
-            Link expiry
+            {tr("Link expiry")}
           </span>
           <select
             value={days}
@@ -2397,27 +2473,28 @@ function TransferFields({
           >
             {[1, 3, 7, 14, 30].map((n) => (
               <option key={n} value={n}>
-                {n === 1 ? "After 1 day" : `After ${n} days`}
+                {n === 1 ? tr("After 1 day") : tr("After {v0} days", { v0: n })}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Downloads allowed
+          {tr("Downloads allowed")}
           <input
             type="number"
             min={1}
             max={10000}
             value={limit}
             onChange={(e) => setLimit(e.target.value)}
-            placeholder="Unlimited"
+            placeholder={tr("Unlimited")}
           />
         </label>
       </div>
       <label>
         <span>
           <Lock size={14} />
-          Transfer password <span className="muted">optional</span>
+          {tr("Transfer password ")}
+          <span className="muted">{tr("optional")}</span>
         </span>
         <input
           type="password"
@@ -2425,7 +2502,7 @@ function TransferFields({
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
           maxLength={128}
-          placeholder="Add a password for the recipient"
+          placeholder={tr("Add a password for the recipient")}
         />
       </label>
     </>
@@ -2440,10 +2517,11 @@ function ShareDialog({
   onClose: () => void;
   onCreated: (t: Transfer) => void;
 }) {
+  const { tr } = useI18n();
   const [title, setTitle] = useState(
       assets.length === 1
         ? assets[0].title
-        : `AIA media selection · ${assets.length} assets`,
+        : tr("AIA media selection · {v0} assets", { v0: assets.length }),
     ),
     [note, setNote] = useState(""),
     [days, setDays] = useState(7),
@@ -2471,7 +2549,7 @@ function ShareDialog({
     }
   }
   return (
-    <Modal title="Share from your library" onClose={onClose}>
+    <Modal title={tr("Share from your library")} onClose={onClose}>
       <form className="dialog-form" onSubmit={submit}>
         <div className="share-selection">
           <span className="large-icon">
@@ -2479,9 +2557,11 @@ function ShareDialog({
           </span>
           <div>
             <strong>
-              {assets.length} library {assets.length === 1 ? "asset" : "assets"}
+              {assets.length}
+              {tr(" library ")}
+              {assets.length === 1 ? tr("asset") : tr("assets")}
             </strong>
-            <span>From Library</span>
+            <span>{tr("From Library")}</span>
           </div>
         </div>
         <TransferFields
@@ -2500,13 +2580,14 @@ function ShareDialog({
         />
         <p className="helper">
           <ShieldCheck size={15} />
-          Links are available on the AIA network. No staff account is needed to
-          receive files.
+          {tr(
+            "Links are available on the AIA network. No staff account is needed to receive files.",
+          )}
         </p>
         <ErrorText error={error} />
         <div className="modal-actions">
           <button className="button secondary" type="button" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </button>
           <button className="button primary" disabled={busy || !assets.length}>
             {busy ? (
@@ -2514,7 +2595,7 @@ function ShareDialog({
             ) : (
               <LinkIcon size={17} />
             )}
-            Create share link
+            {tr("Create share link")}
           </button>
         </div>
       </form>
@@ -2538,6 +2619,7 @@ function UploadDialog({
   onCreated: (t: Transfer) => void;
   onLibraryDone: () => void;
 }) {
+  const { tr } = useI18n();
   const [attachmentItems, setAttachmentItems] = useState<
       AttachmentUploadItem[]
     >([]),
@@ -2725,10 +2807,10 @@ function UploadDialog({
       inline={inline}
       title={
         library
-          ? "Upload to your library"
+          ? tr("Upload to your library")
           : resume || active
-            ? "Resume your transfer"
-            : "Send a new transfer"
+            ? tr("Resume your transfer")
+            : tr("Send a new transfer")
       }
       onClose={() => {
         if (processing) {
@@ -2744,8 +2826,9 @@ function UploadDialog({
       <form className="dialog-form" onSubmit={send}>
         {resume && (
           <p className="helper">
-            Select the original files in their original order. Confirmed chunks
-            are already saved.
+            {tr(
+              "Select the original files in their original order. Confirmed chunks are already saved.",
+            )}
           </p>
         )}
         <AttachmentUpload
@@ -2780,7 +2863,7 @@ function UploadDialog({
               setTitle(
                 items.length === 1
                   ? items[0].name
-                  : `AIA transfer - ${items.length} files`,
+                  : tr("AIA transfer - {v0} files", { v0: items.length }),
               );
             setError("");
           }}
@@ -2806,13 +2889,13 @@ function UploadDialog({
           maxFileSize={20 * 1024 ** 3}
           title={
             inline
-              ? "Drop files here to transfer"
-              : "Drag and drop or browse files"
+              ? tr("Drop files here to transfer")
+              : tr("Drag and drop or browse files")
           }
           description={
             library
-              ? "Photos and video - Up to 20 GiB per file - 100 files"
-              : "Up to 20 GiB per file - 100 files per transfer"
+              ? tr("Photos and video - Up to 20 GiB per file - 100 files")
+              : tr("Up to 20 GiB per file - 100 files per transfer")
           }
           attachmentsLabel="Selected files"
           className="aia-attachment-upload"
@@ -2842,15 +2925,18 @@ function UploadDialog({
           <p className="helper">
             <ShieldCheck size={16} />
             {approvalRequired
-              ? "Completed uploads await administrator approval before appearing in the library."
-              : "Completed uploads are added directly to the library."}
+              ? tr(
+                  "Completed uploads await administrator approval before appearing in the library.",
+                )
+              : tr("Completed uploads are added directly to the library.")}
           </p>
         )}
         <ErrorText error={error} />
         {processing && (
           <p role="status" className="helper">
-            Finalizing and encrypting your file. Large files can take several
-            minutes on NAS storage. The link is not published yet.
+            {tr(
+              "Finalizing and encrypting your file. Large files can take several minutes on NAS storage. The link is not published yet.",
+            )}
           </p>
         )}
         <div className="modal-actions">
@@ -2864,7 +2950,7 @@ function UploadDialog({
                 onClose();
               }}
             >
-              Close
+              {tr("Close")}
             </button>
           )}
           {busy ? (
@@ -2881,8 +2967,8 @@ function UploadDialog({
               {processing
                 ? "Finalizing…"
                 : library
-                  ? "Cancel upload"
-                  : "Pause upload"}
+                  ? tr("Cancel upload")
+                  : tr("Pause upload")}
             </button>
           ) : (
             <button className="button primary" disabled={!count}>
@@ -2892,12 +2978,12 @@ function UploadDialog({
                 <UploadCloud size={17} />
               )}{" "}
               {library
-                ? "Upload to library"
+                ? tr("Upload to library")
                 : active
-                  ? "Resume upload"
+                  ? tr("Resume upload")
                   : inline
-                    ? "Create transfer"
-                    : "Upload & create link"}
+                    ? tr("Create transfer")
+                    : tr("Upload & create link")}
             </button>
           )}
         </div>
@@ -2918,6 +3004,7 @@ function TransferDialog({
   onResume: (t: Transfer) => void;
   notify: (s: string) => void;
 }) {
+  const { tr, locale, formatSize } = useI18n();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [confirm, setConfirm] = useState(false);
@@ -2956,22 +3043,22 @@ function TransferDialog({
           <div>
             <span className={"status " + transfer.state}>
               {transfer.state === "revoking"
-                ? "Cleanup pending"
-                : transfer.state}
+                ? tr("Cleanup pending")
+                : tr(transfer.state)}
             </span>
             <p>
               {transfer.source === "library"
-                ? "From Library"
-                : "Temporary Upload"}{" "}
+                ? tr("From Library")
+                : tr("Temporary Upload")}{" "}
               · {transfer.fileCount}{" "}
-              {transfer.fileCount === 1 ? "file" : "files"}
+              {transfer.fileCount === 1 ? tr("file") : tr("files")}
             </p>
           </div>
         </div>
         {transfer.state === "active" && (
           <>
             <label>
-              Share link
+              {tr("Share link")}
               <div className="copy-field">
                 <input
                   value={transfer.link || ""}
@@ -2980,13 +3067,13 @@ function TransferDialog({
                 />
                 <button className="button primary" onClick={copy}>
                   <Copy size={16} />
-                  Copy
+                  {tr("Copy")}
                 </button>
               </div>
             </label>
             <p className="helper">
               <LinkIcon size={15} />
-              Recipients do not need a staff account.
+              {tr("Recipients do not need a staff account.")}
             </p>
             <a
               className="text-button link-preview"
@@ -2994,7 +3081,7 @@ function TransferDialog({
               target="_blank"
               rel="noreferrer"
             >
-              Preview recipient page
+              {tr("Preview recipient page")}
               <ExternalLink size={14} />
             </a>
           </>
@@ -3003,19 +3090,19 @@ function TransferDialog({
         <div className="transfer-facts">
           <span>
             <Clock size={16} />
-            <small>EXPIRES</small>
-            <strong>{when(transfer.expiresAt)}</strong>
+            <small>{tr("EXPIRES")}</small>
+            <strong>{when(transfer.expiresAt, locale)}</strong>
           </span>
           <span>
             <Lock size={16} />
-            <small>PASSWORD</small>
+            <small>{tr("PASSWORD")}</small>
             <strong>
-              {transfer.passwordProtected ? "Protected" : "Not set"}
+              {transfer.passwordProtected ? tr("Protected") : tr("Not set")}
             </strong>
           </span>
           <span>
             <ArrowDownToLine size={16} />
-            <small>DOWNLOAD STARTS</small>
+            <small>{tr("DOWNLOAD STARTS")}</small>
             <strong>
               {transfer.downloads}
               {transfer.downloadLimit ? ` / ${transfer.downloadLimit}` : ""}
@@ -3029,7 +3116,7 @@ function TransferDialog({
               <div>
                 <strong>{f.name}</strong>
                 <span>
-                  {f.size ? formatBytes(f.size) : "Original file"}
+                  {f.size ? formatSize(f.size) : tr("Original file")}
                   {!f.complete
                     ? ` · ${Math.round((f.uploadedBytes / f.size) * 100)}% uploaded`
                     : ""}
@@ -3047,7 +3134,7 @@ function TransferDialog({
               onClick={() => onResume(transfer)}
             >
               <Play size={16} />
-              Resume upload
+              {tr("Resume upload")}
             </button>
           )}
           {["active", "draft", "revoking"].includes(transfer.state) && (
@@ -3061,17 +3148,18 @@ function TransferDialog({
               ) : (
                 <Trash2 size={16} />
               )}{" "}
-              {confirm ? "Confirm revoke" : "Revoke transfer"}
+              {confirm ? tr("Confirm revoke") : tr("Revoke transfer")}
             </button>
           )}
           <button className="button secondary" onClick={onClose}>
-            Done
+            {tr("Done")}
           </button>
         </div>
         {confirm && (
           <p className="helper">
-            Revoking immediately blocks the link and requests removal of
-            temporary source files. Library originals stay in the library.
+            {tr(
+              "Revoking immediately blocks the link and requests removal of temporary source files. Library originals stay in the library.",
+            )}
           </p>
         )}
       </div>
@@ -3089,6 +3177,7 @@ function SettingsDialog({
   onUpdated: () => void;
   onLogout: () => void;
 }) {
+  const { tr, locale, formatSize } = useI18n();
   const [tab, setTab] = useState("account"),
     [users, setUsers] = useState<(Staff & { disabled: boolean })[]>([]),
     [events, setEvents] = useState<any[]>([]),
@@ -3134,7 +3223,7 @@ function SettingsDialog({
   }
   return (
     <Modal
-      title="Settings & account"
+      title={tr("Settings & account")}
       onClose={onClose}
       wide
       className="settings-modal"
@@ -3160,7 +3249,7 @@ function SettingsDialog({
               setMessage("");
             }}
           >
-            {label}
+            {tr(label)}
           </button>
         ))}
       </div>
@@ -3168,7 +3257,7 @@ function SettingsDialog({
         <ErrorText error={error} />
         {message && (
           <p className="success" role="status">
-            {message}
+            {tr(message)}
           </p>
         )}
         {tab === "account" && (
@@ -3179,12 +3268,16 @@ function SettingsDialog({
                 <h3>{user.name}</h3>
                 <p>
                   @{user.username} ·{" "}
-                  {user.role === "reviewer" ? "Media editor" : user.role}
+                  {user.role === "reviewer"
+                    ? tr("Media editor")
+                    : tr(user.role)}
                 </p>
               </div>
               <span className="status active">
                 <ShieldCheck size={13} />
-                {user.mfaEnabled ? "Authenticator enabled" : "Password sign-in"}
+                {user.mfaEnabled
+                  ? tr("Authenticator enabled")
+                  : tr("Password sign-in")}
               </span>
             </div>
             {!user.mfaEnabled && (
@@ -3203,14 +3296,14 @@ function SettingsDialog({
                   setMfaResetUsername("");
                 }}
               >
-                Reset my MFA
+                {tr("Reset my MFA")}
               </button>
             )}
             <details className="settings-section">
-              <summary>Change your password</summary>
+              <summary>{tr("Change your password")}</summary>
               <form className="dialog-form" onSubmit={changePassword}>
                 <label>
-                  Current password
+                  {tr("Current password")}
                   <input
                     type="password"
                     name="current"
@@ -3218,13 +3311,19 @@ function SettingsDialog({
                     autoComplete="current-password"
                   />
                 </label>
-                <NewPassword label="New password" name="password" required />
-                <button className="button secondary">Update password</button>
+                <NewPassword
+                  label={tr("New password")}
+                  name="password"
+                  required
+                />
+                <button className="button secondary">
+                  {tr("Update password")}
+                </button>
               </form>
             </details>
             <button className="button secondary" onClick={onLogout}>
               <LogOut size={16} />
-              Sign out
+              {tr("Sign out")}
             </button>
           </>
         )}
@@ -3234,13 +3333,13 @@ function SettingsDialog({
         {tab === "team" && (
           <>
             <div className="table-heading">
-              <h3>Staff accounts</h3>
+              <h3>{tr("Staff accounts")}</h3>
               <button
                 className="button primary small"
                 onClick={() => setAdding(!adding)}
               >
                 <Plus size={16} />
-                Add staff
+                {tr("Add staff")}
               </button>
             </div>
             {adding && (
@@ -3277,7 +3376,7 @@ function SettingsDialog({
                 }}
               >
                 <NewPassword
-                  label={"New password for " + resetTarget.name}
+                  label={tr("New password for ") + resetTarget.name}
                   name="newStaffPassword"
                   required
                 />
@@ -3287,10 +3386,10 @@ function SettingsDialog({
                     className="button secondary"
                     onClick={() => setResetTarget(null)}
                   >
-                    Cancel
+                    {tr("Cancel")}
                   </button>
                   <button className="button primary" disabled={busy}>
-                    Reset password
+                    {tr("Reset password")}
                   </button>
                 </div>
               </form>
@@ -3318,14 +3417,19 @@ function SettingsDialog({
                   }
                 }}
               >
-                <h3>Remove {removeTarget.name}?</h3>
+                <h3>
+                  {tr("Remove ")}
+                  {removeTarget.name}?
+                </h3>
                 <p>
-                  This ends access, revokes their transfer links and removes
-                  their account, invitations and profile photo. Library media is
-                  preserved. This cannot be undone.
+                  {tr(
+                    "This ends access, revokes their transfer links and removes their account, invitations and profile photo. Library media is preserved. This cannot be undone.",
+                  )}
                 </p>
                 <label>
-                  Type username {removeTarget.username} to confirm
+                  {tr("Type username ")}
+                  {removeTarget.username}
+                  {tr(" to confirm")}
                   <input name="username" required autoComplete="off" />
                 </label>
                 <button
@@ -3334,10 +3438,10 @@ function SettingsDialog({
                   disabled={busy}
                   onClick={() => setRemoveTarget(null)}
                 >
-                  Cancel removal
+                  {tr("Cancel removal")}
                 </button>
                 <button className="button primary" disabled={busy}>
-                  Confirm account removal
+                  {tr("Confirm account removal")}
                 </button>
               </form>
             )}
@@ -3349,18 +3453,21 @@ function SettingsDialog({
                     <strong>{u.name}</strong>
                     <small>
                       @{u.username} ·{" "}
-                      {u.role === "reviewer" ? "Media editor" : u.role} ·{" "}
-                      {u.libraryAccess ? "Library & Transfer" : "Transfer only"}
+                      {u.role === "reviewer" ? tr("Media editor") : tr(u.role)}{" "}
+                      ·{" "}
+                      {u.libraryAccess
+                        ? tr("Library & Transfer")
+                        : tr("Transfer only")}
                     </small>
                   </div>
                   <span
                     className={"status " + (u.disabled ? "revoked" : "active")}
                   >
                     {u.disabled
-                      ? "Disabled"
+                      ? tr("Disabled")
                       : u.invitationPending
-                        ? "Invitation pending"
-                        : "Active"}
+                        ? tr("Invitation pending")
+                        : tr("Active")}
                   </span>
                   {!u.invitationPending && !u.disabled && (
                     <button
@@ -3372,7 +3479,7 @@ function SettingsDialog({
                         setError("");
                       }}
                     >
-                      Reset MFA
+                      {tr("Reset MFA")}
                     </button>
                   )}
                   {u.invitationPending && !u.disabled && (
@@ -3389,7 +3496,7 @@ function SettingsDialog({
                         }
                       }}
                     >
-                      Create new invitation
+                      {tr("Create new invitation")}
                     </button>
                   )}
                   {u.id !== user.id && (
@@ -3402,7 +3509,7 @@ function SettingsDialog({
                             setError("");
                           }}
                         >
-                          Reset password
+                          {tr("Reset password")}
                         </button>
                       )}
                       <button
@@ -3418,7 +3525,7 @@ function SettingsDialog({
                           }
                         }}
                       >
-                        {u.disabled ? "Enable" : "Disable"}
+                        {u.disabled ? tr("Enable") : tr("Disable")}
                       </button>
                       <button
                         className="text-button"
@@ -3429,7 +3536,7 @@ function SettingsDialog({
                           setError("");
                         }}
                       >
-                        Remove account
+                        {tr("Remove account")}
                       </button>
                     </>
                   )}
@@ -3437,8 +3544,9 @@ function SettingsDialog({
               ))}
             </div>
             <p className="helper">
-              Disabling an account ends its staff sessions and blocks its
-              transfer links. Library permissions are assigned per account.
+              {tr(
+                "Disabling an account ends its staff sessions and blocks its transfer links. Library permissions are assigned per account.",
+              )}
             </p>
           </>
         )}
@@ -3471,14 +3579,19 @@ function SettingsDialog({
               }
             }}
           >
-            <h3>Reset MFA for {mfaResetTarget.name}?</h3>
+            <h3>
+              {tr("Reset MFA for ")}
+              {mfaResetTarget.name}?
+            </h3>
             <p>
-              This deletes their old authenticator setup, signs out their
-              sessions and forgets remembered devices. They must register a new
-              authenticator at next sign-in.
+              {tr(
+                "This deletes their old authenticator setup, signs out their sessions and forgets remembered devices. They must register a new authenticator at next sign-in.",
+              )}
             </p>
             <label>
-              Type username {mfaResetTarget.username} to confirm MFA reset
+              {tr("Type username ")}
+              {mfaResetTarget.username}
+              {tr(" to confirm MFA reset")}
               <input
                 value={mfaResetUsername}
                 onChange={(e) => setMfaResetUsername(e.target.value)}
@@ -3493,13 +3606,13 @@ function SettingsDialog({
                 disabled={busy}
                 onClick={() => setMfaResetTarget(null)}
               >
-                Cancel MFA reset
+                {tr("Cancel MFA reset")}
               </button>
               <button
                 className="button danger"
                 disabled={busy || mfaResetUsername !== mfaResetTarget.username}
               >
-                Confirm MFA reset
+                {tr("Confirm MFA reset")}
               </button>
             </div>
           </form>
@@ -3514,13 +3627,13 @@ function SettingsDialog({
                     <strong>
                       {String(event.action).replaceAll(".", " · ")}
                     </strong>
-                    <small>{new Date(event.at).toLocaleString()}</small>
+                    <small>{new Date(event.at).toLocaleString(locale)}</small>
                   </div>
                   <code>{String(event.subject).slice(0, 12)}</code>
                 </div>
               ))
             ) : (
-              <p className="muted">No activity yet.</p>
+              <p className="muted">{tr("No activity yet.")}</p>
             )}
           </div>
         )}
@@ -3531,37 +3644,41 @@ function SettingsDialog({
                 <div>
                   <span className="status active">
                     <i />
-                    Available
+                    {tr("Available")}
                   </span>
-                  <h3>Application API</h3>
-                  <p>Version {status.version}</p>
+                  <h3>{tr("Application API")}</h3>
+                  <p>
+                    {tr("Version ")}
+                    {status.version}
+                  </p>
                 </div>
                 <div>
-                  <small>STORAGE FREE</small>
+                  <small>{tr("STORAGE FREE")}</small>
                   <h3>
                     {status.freeBytes === null
-                      ? "Not available"
-                      : formatBytes(status.freeBytes)}
+                      ? tr("Not available")
+                      : formatSize(status.freeBytes)}
                   </h3>
-                  <p>Registry filesystem</p>
+                  <p>{tr("Registry filesystem")}</p>
                 </div>
                 <div>
-                  <small>STAFF ACCOUNTS</small>
+                  <small>{tr("STAFF ACCOUNTS")}</small>
                   <h3>{status.staffCount}</h3>
-                  <p>Active staff</p>
+                  <p>{tr("Active staff")}</p>
                 </div>
                 <div>
-                  <small>SOURCE CLEANUP</small>
+                  <small>{tr("SOURCE CLEANUP")}</small>
                   <h3>{status.pendingCleanup}</h3>
-                  <p>Pending retry</p>
+                  <p>{tr("Pending retry")}</p>
                 </div>
               </div>
             ) : (
               <Loader2 className="spin" />
             )}
             <p className="helper">
-              This installation serves the AIA network. External Internet
-              delivery and corporate sign-in are not configured.
+              {tr(
+                "This installation serves the AIA network. External Internet delivery and corporate sign-in are not configured.",
+              )}
             </p>
           </>
         )}
@@ -3570,6 +3687,7 @@ function SettingsDialog({
   );
 }
 export function PublicTransfer({ id }: { id: string }) {
+  const { tr, formatSize } = useI18n();
   const [data, setData] = useState<any>(null),
     [password, setPassword] = useState(""),
     [error, setError] = useState(""),
@@ -3605,6 +3723,7 @@ export function PublicTransfer({ id }: { id: string }) {
   }
   return (
     <div className="recipient-page">
+      <LocaleSwitcher floating />
       <main>
         <GlassSurface
           className="receiver-glass"
@@ -3627,44 +3746,46 @@ export function PublicTransfer({ id }: { id: string }) {
           </div>
           {expired ? (
             <>
-              <h1>Transfer expired</h1>
+              <h1>{tr("Transfer expired")}</h1>
               <p>
-                This sharing link is inactive. Ask the sender for a new
-                transfer.
+                {tr(
+                  "This sharing link is inactive. Ask the sender for a new transfer.",
+                )}
               </p>
             </>
           ) : unavailable ? (
             <>
-              <h1>This sharing link is inactive.</h1>
+              <h1>{tr("This sharing link is inactive.")}</h1>
               <p>
-                The link may have expired, been revoked, or reached its download
-                limit. Ask the sender for a new transfer.
+                {tr(
+                  "The link may have expired, been revoked, or reached its download limit. Ask the sender for a new transfer.",
+                )}
               </p>
               <ErrorText error={error} />
             </>
           ) : !data ? (
             <div className="loading-row">
               <Loader2 className="spin" />
-              Opening your transfer…
+              {tr("Opening your transfer…")}
             </div>
           ) : (
             <>
               <span className="eyebrow">
                 {data.locked
-                  ? "PASSWORD-PROTECTED TRANSFER"
-                  : "YOUR FILES ARE READY"}
+                  ? tr("PASSWORD-PROTECTED TRANSFER")
+                  : tr("YOUR FILES ARE READY")}
               </span>
               <h1>{data.title}</h1>
               {data.locked ? (
                 <>
                   <p>
-                    The sender protected this transfer with a password.
+                    {tr("The sender protected this transfer with a password.")}
                     <br />
-                    Enter it below to see and download your files.
+                    {tr("Enter it below to see and download your files.")}
                   </p>
                   <form className="recipient-password" onSubmit={unlock}>
                     <label>
-                      Transfer password
+                      {tr("Transfer password")}
                       <input
                         autoFocus
                         type="password"
@@ -3682,24 +3803,24 @@ export function PublicTransfer({ id }: { id: string }) {
                       ) : (
                         <Lock size={17} />
                       )}
-                      Unlock transfer
+                      {tr("Unlock transfer")}
                     </button>
                   </form>
                 </>
               ) : (
                 <>
-                  <p>{data.note || "Shared with you by the AIA team."}</p>
+                  <p>{data.note || tr("Shared with you by the AIA team.")}</p>
                   <div className="recipient-facts">
                     <span>
                       {data.files.length}{" "}
-                      {data.files.length === 1 ? "file" : "files"}
+                      {data.files.length === 1 ? tr("file") : tr("files")}
                     </span>
                     {data.downloadLimit && (
                       <>
                         <i />
                         <span>
                           {Math.max(0, data.downloadLimit - data.downloads)}{" "}
-                          download starts left
+                          {tr("download starts left")}
                         </span>
                       </>
                     )}
@@ -3715,7 +3836,7 @@ export function PublicTransfer({ id }: { id: string }) {
                         <div>
                           <strong>{f.name}</strong>
                           <span>
-                            {f.size ? formatBytes(f.size) : "Original file"}
+                            {f.size ? formatSize(f.size) : tr("Original file")}
                           </span>
                         </div>
                         <a
@@ -3728,7 +3849,7 @@ export function PublicTransfer({ id }: { id: string }) {
                           download={f.name}
                         >
                           <ArrowDownToLine size={17} />
-                          <span>Download</span>
+                          <span>{tr("Download")}</span>
                         </a>
                       </div>
                     ))}
@@ -3751,7 +3872,7 @@ export function PublicTransfer({ id }: { id: string }) {
                         <DownloadAllText count={data.files.length} />
                       </button>
                       <small className="download-all-note">
-                        ZIP containing full-quality original files.
+                        {tr("ZIP containing full-quality original files.")}
                       </small>
                     </>
                   )}
@@ -3776,23 +3897,24 @@ function RecentTransfers({
   onOpen: (t: Transfer) => void;
   onRefresh: () => void;
 }) {
+  const { tr, locale, formatSize } = useI18n();
   const [all, setAll] = useState(false);
   return (
-    <section className="recent-transfers" aria-label="Recent transfers">
+    <section className="recent-transfers" aria-label={tr("Recent transfers")}>
       <div className="recent-heading">
-        <h2>Recent transfers</h2>
+        <h2>{tr("Recent transfers")}</h2>
         <button className="text-button" onClick={() => setAll((v) => !v)}>
-          {all ? "Show recent" : "View all"}
+          {all ? tr("Show recent") : tr("View all")}
           <ArrowRight size={16} />
         </button>
       </div>
       {busy && !transfers.length ? (
-        <p role="status">Loading transfers...</p>
+        <p role="status">{tr("Loading transfers...")}</p>
       ) : !transfers.length ? (
         <div className="recent-empty">
           <Send size={32} />
-          <h3>No transfers yet</h3>
-          <p>Select your files to create the first handoff.</p>
+          <h3>{tr("No transfers yet")}</h3>
+          <p>{tr("Select your files to create the first handoff.")}</p>
         </div>
       ) : (
         <ul>
@@ -3812,33 +3934,39 @@ function RecentTransfers({
                 <span>
                   <strong>{t.title}</strong>
                   <small>
-                    {t.fileCount} {t.fileCount === 1 ? "file" : "files"}
+                    {t.fileCount} {t.fileCount === 1 ? tr("file") : tr("files")}
                     {t.totalBytes
-                      ? " / " + formatBytes(t.totalBytes)
+                      ? " / " + formatSize(t.totalBytes)
                       : ""} -{" "}
                     {t.source === "library"
-                      ? "From library"
-                      : "Temporary upload"}
+                      ? tr("From library")
+                      : tr("Temporary upload")}
                   </small>
                 </span>
               </button>
               <div className="recent-transfer-status">
                 <span className={"status " + t.state}>
                   {t.state === "active"
-                    ? "Available"
+                    ? tr("Available")
                     : t.state === "revoking"
-                      ? "Cleanup pending"
-                      : t.state[0].toUpperCase() + t.state.slice(1)}
+                      ? tr("Cleanup pending")
+                      : tr(t.state[0].toUpperCase() + t.state.slice(1))}
                 </span>
-                <small>Expires {when(t.expiresAt)}</small>
+                <small>
+                  {tr("Expires ")}
+                  {when(t.expiresAt, locale)}
+                </small>
               </div>
-              <span className="transfer-download-count" title="Download starts">
+              <span
+                className="transfer-download-count"
+                title={tr("Download starts")}
+              >
                 <ArrowDownToLine size={16} />
                 {t.downloads}
               </span>
               <button
                 className="icon-button"
-                aria-label={"Open " + t.title}
+                aria-label={tr("Open ") + t.title}
                 onClick={() => onOpen(t)}
               >
                 <MoreHorizontal size={18} />
@@ -3848,7 +3976,7 @@ function RecentTransfers({
         </ul>
       )}
       <button className="text-button recent-refresh" onClick={onRefresh}>
-        Refresh history
+        {tr("Refresh history")}
       </button>
     </section>
   );

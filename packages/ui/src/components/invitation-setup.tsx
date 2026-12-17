@@ -1,4 +1,7 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
+import { LocaleSwitcher } from "./locale-switcher";
 import { NewPassword } from "./new-password";
 import { useEffect, useRef, useState } from "react";
 import { PASSWORD_HINT, PASSWORD_PATTERN, passwordInput } from "@aia/contracts";
@@ -8,6 +11,7 @@ import { SignInBackground } from "./sign-in-background";
 import { AccountSuccess } from "./account-success";
 import { api, post, ApiError } from "../lib/api";
 function InvitationFlow() {
+  const { tr, errorText } = useI18n();
   const [person, setPerson] = useState<{
       name: string;
       username: string;
@@ -99,6 +103,7 @@ function InvitationFlow() {
   }
   return (
     <main className="join-page">
+      <LocaleSwitcher floating />
       <SignInBackground />
       <div className={"join-card" + (done ? " is-success" : "")}>
         <img
@@ -114,33 +119,38 @@ function InvitationFlow() {
           />
         ) : inactive ? (
           <>
-            <h1>This invitation is inactive</h1>
+            <h1>{tr("This invitation is inactive")}</h1>
             <p role="alert">
-              {error ||
-                "Setup has expired. Ask your administrator for a new invitation link."}
+              {errorText(error) ||
+                tr(
+                  "Setup has expired. Ask your administrator for a new invitation link.",
+                )}
             </p>
             <a className="button secondary" href="/">
-              Return to sign in
+              {tr("Return to sign in")}
             </a>
           </>
         ) : !person ? (
-          <p role="status">Opening your invitation…</p>
+          <p role="status">{tr("Opening your invitation…")}</p>
         ) : setup ? (
           <>
-            <span className="section-label">STEP 2 OF 2</span>
-            <h1>Set up your authenticator</h1>
+            <span className="section-label">{tr("STEP 2 OF 2")}</span>
+            <h1>{tr("Set up your authenticator")}</h1>
             <p>
-              Scan this QR code in your authenticator app, then enter its
-              six-digit code.
+              {tr(
+                "Scan this QR code in your authenticator app, then enter its six-digit code.",
+              )}
             </p>
             <div className="enrol-qr">
               <QRCodeSVG value={setup.uri} size={176} />
             </div>
             <details>
-              <summary>Enter a setup key instead</summary>
+              <summary>{tr("Enter a setup key instead")}</summary>
               <code className="setup-key">{setup.secret}</code>
               <p className="helper">
-                Account: {person.username} · Time-based · Six digits
+                {tr("Account: ")}
+                {person.username}
+                {tr(" · Time-based · Six digits")}
               </p>
             </details>
             <CodeSlots
@@ -160,21 +170,26 @@ function InvitationFlow() {
             />
             {busy && (
               <p role="status">
-                {status === "success" ? "Account ready" : "Verifying…"}
+                {status === "success" ? tr("Account ready") : tr("Verifying…")}
               </p>
             )}
             <p className="helper">
-              Keep access to your authenticator. Contact your AIA administrator
-              if you later lose it.
+              {tr(
+                "Keep access to your authenticator. Contact your AIA administrator if you later lose it.",
+              )}
             </p>
           </>
         ) : (
           <>
-            <span className="section-label">STEP 1 OF 2</span>
-            <h1>Welcome, {person.name}</h1>
+            <span className="section-label">{tr("STEP 1 OF 2")}</span>
+            <h1>
+              {tr("Welcome, ")}
+              {person.name}
+            </h1>
             <p>
-              Create your password for <strong>{person.username}</strong>. Next,
-              secure your account with an authenticator.
+              {tr("Create your password for ")}
+              <strong>{person.username}</strong>
+              {tr(". Next, secure your account with an authenticator.")}
             </p>
             <form
               onSubmit={async (e) => {
@@ -228,13 +243,13 @@ function InvitationFlow() {
               }}
             >
               <NewPassword
-                label="Choose a password"
+                label={tr("Choose a password")}
                 name="password"
                 required
                 autoFocus
               />
               <label>
-                Confirm password
+                {tr("Confirm password")}
                 <input
                   name="confirm"
                   type="password"
@@ -246,10 +261,10 @@ function InvitationFlow() {
                 />
               </label>
               <label>
-                Profile photo
+                {tr("Profile photo")}
                 <input
                   name="photo"
-                  aria-label="Profile photo"
+                  aria-label={tr("Profile photo")}
                   type="file"
                   required
                   accept="image/jpeg,image/png,image/webp"
@@ -272,21 +287,22 @@ function InvitationFlow() {
                   }}
                 />
                 <small>
-                  JPEG, PNG or WebP, up to 5 MB. Saved privately to your profile
-                  and used for your welcome badge.
+                  {tr(
+                    "JPEG, PNG or WebP, up to 5 MB. Saved privately to your profile and used for your welcome badge.",
+                  )}
                 </small>
               </label>
               <button className="button primary full" disabled={busy}>
                 {busy
-                  ? "Preparing authenticator…"
-                  : "Continue to authenticator"}
+                  ? tr("Preparing authenticator…")
+                  : tr("Continue to authenticator")}
               </button>
             </form>
           </>
         )}
         {!done && error && !inactive && (
           <p className="error" role="alert">
-            {error}
+            {errorText(error)}
           </p>
         )}
       </div>

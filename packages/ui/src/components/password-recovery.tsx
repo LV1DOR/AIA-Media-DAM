@@ -1,10 +1,13 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
 import { useState, type FormEvent } from "react";
 import { post } from "../lib/api";
 import { MfaChallenge } from "./mfa-challenge";
 import { NewPassword } from "./new-password";
 
 export function PasswordRecovery({ onBack }: { onBack: () => void }) {
+  const { tr, errorText } = useI18n();
   const [step, setStep] = useState<"username" | "mfa" | "password" | "done">(
       "username",
     ),
@@ -59,29 +62,35 @@ export function PasswordRecovery({ onBack }: { onBack: () => void }) {
   if (step === "done")
     return (
       <div className="mfa-step">
-        <h2>Password updated</h2>
+        <h2>{tr("Password updated")}</h2>
         <p role="status">
-          Sign in with your new password and a fresh authenticator code.
+          {tr("Sign in with your new password and a fresh authenticator code.")}
         </p>
         <button className="button primary full" onClick={onBack}>
-          Back to sign in
+          {tr("Back to sign in")}
         </button>
       </div>
     );
   return (
     <div className="mfa-step">
       <h2>
-        {step === "username" ? "Reset your password" : "Choose a new password"}
+        {step === "username"
+          ? tr("Reset your password")
+          : tr("Choose a new password")}
       </h2>
       <p>
         {step === "username"
-          ? "Enter your username, then verify the code from your authenticator app."
-          : "Choose a strong password. Your existing sessions and remembered browsers will be signed out."}
+          ? tr(
+              "Enter your username, then verify the code from your authenticator app.",
+            )
+          : tr(
+              "Choose a strong password. Your existing sessions and remembered browsers will be signed out.",
+            )}
       </p>
       <form onSubmit={submit}>
         {step === "username" ? (
           <label>
-            Username
+            {tr("Username")}
             <input
               value={username}
               onChange={(event) => setUsername(event.target.value)}
@@ -94,13 +103,13 @@ export function PasswordRecovery({ onBack }: { onBack: () => void }) {
         ) : (
           <>
             <NewPassword
-              label="New password"
+              label={tr("New password")}
               name="password"
               required
               autoComplete="new-password"
             />
             <label>
-              Confirm new password
+              {tr("Confirm new password")}
               <input
                 name="confirmation"
                 type="password"
@@ -113,22 +122,24 @@ export function PasswordRecovery({ onBack }: { onBack: () => void }) {
         )}
         {error && (
           <p className="error" role="alert">
-            {error}
+            {errorText(error)}
           </p>
         )}
         <button className="button primary full" disabled={busy}>
           {busy
-            ? "Please wait…"
+            ? tr("Please wait…")
             : step === "username"
-              ? "Continue to authenticator"
-              : "Save new password"}
+              ? tr("Continue to authenticator")
+              : tr("Save new password")}
         </button>
       </form>
       <button className="text-button" onClick={onBack} disabled={busy}>
-        Back to sign in
+        {tr("Back to sign in")}
       </button>
       <p className="helper">
-        Lost access to your authenticator? Contact your AIA administrator.
+        {tr(
+          "Lost access to your authenticator? Contact your AIA administrator.",
+        )}
       </p>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "./locale-provider";
 
 import { useEffect, useRef } from "react";
 import {
@@ -147,6 +148,7 @@ export function AnimationControls({
 }: {
   floating?: boolean;
 }) {
+  const { tr } = useI18n();
   const reduced = useMotionPreference();
   return (
     <button
@@ -154,12 +156,13 @@ export function AnimationControls({
       className={
         "motion-preference" + (floating ? " motion-preference-floating" : "")
       }
-      aria-label={reduced ? "Enable animations" : "Reduce animations"}
+      aria-label={reduced ? tr("Enable animations") : tr("Reduce animations")}
       aria-pressed={!reduced}
       onClick={() => setReducedMotion(!reduced)}
-      title="Photo wall and signed-in cursor. Saved for this browser."
+      title={tr("Photo wall and signed-in cursor. Saved for this browser.")}
     >
-      Animations: {reduced ? "off" : "on"}
+      {tr("Animations: ")}
+      {reduced ? tr("off") : tr("on")}
     </button>
   );
 }

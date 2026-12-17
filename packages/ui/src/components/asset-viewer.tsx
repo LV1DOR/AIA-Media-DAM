@@ -1,5 +1,6 @@
 "use client";
 import { useMemo } from "react";
+import { useI18n } from "./locale-provider";
 import type { Asset } from "@aia/contracts";
 import Lightbox from "yet-another-react-lightbox";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
@@ -20,6 +21,7 @@ export default function AssetViewer({
   id: number;
   onClose: () => void;
 }) {
+  const { locale } = useI18n();
   const slides = useMemo(
     () =>
       assets.map((asset) => ({
@@ -52,6 +54,29 @@ export default function AssetViewer({
   );
   return (
     <Lightbox
+      labels={
+        locale === "pt-PT"
+          ? {
+              Close: "Fechar",
+              Next: "Seguinte",
+              Previous: "Anterior",
+              Download: "Descarregar",
+              "Zoom in": "Ampliar",
+              "Zoom out": "Reduzir",
+              "Enter Fullscreen": "Ver em ecrã inteiro",
+              "Exit Fullscreen": "Sair do ecrã inteiro",
+              "Show thumbnails": "Mostrar miniaturas",
+              "Hide thumbnails": "Ocultar miniaturas",
+              "Show captions": "Mostrar legendas",
+              "Hide captions": "Ocultar legendas",
+              Slide: "Imagem",
+              Carousel: "Galeria",
+              Lightbox: "Visualizador de imagens",
+              "Photo gallery": "Galeria de fotografias",
+              "{index} of {total}": "{index} de {total}",
+            }
+          : undefined
+      }
       open
       index={Math.max(
         0,

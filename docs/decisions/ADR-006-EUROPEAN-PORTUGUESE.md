@@ -1,0 +1,13 @@
+# ADR 006: English and European Portuguese
+
+Accepted 17 December 2026 at the owner's request. Both applications offer English and **Português (Portugal)**. The language selector is beside the light/dark control in the workspace; a compact selector is available before login, during required enrollment, on invitations and on recipient pages.
+
+Use a shared, reviewed `pt-PT` copy catalogue and explicit React translation calls, with a small client context. No translation service, new dependency or DOM text replacement is used. Known interface copy is translated; file names, titles, messages, tags, native option values and user identities remain unchanged. Native metadata field labels can be translated, while their values remain source data. React renders interpolated values as text.
+
+European Portuguese terminology includes **palavra-passe**, **ficheiros**, **utilizador**, **Definições**, **carregar** and **descarregar**. The recoverable Archive is labelled **Lixo**, with **Restaurar** and **Eliminar definitivamente**. This changes presentation only: permissions, retention, archive state, explicit deletion confirmations and immutable API action identifiers remain the same. `DELETE` remains the required bulk-deletion confirmation, and its Portuguese instruction says so explicitly.
+
+Language is a non-secret browser preference at localStorage key `aia-language`, limited to `en-GB` or `pt-PT`. English remains the default. The shared public origin carries the choice between Media, Transfer, invitations and recipient routes; different LAN origins keep their own preference. Other open tabs receive preference changes. Storage denial falls back to a session-only choice. Changing language does not remount forms, clear drafts, mutate accounts or change staff sessions.
+
+Server rendering and the first browser render use the same English default. The client reads the saved preference after hydration and updates document `lang`. No locale route prefix, hostname, redirect, generated URL, cookie or reverse-proxy change is needed. The layout hosts the provider; client components consume it. Dates, numeric counters and relevant sizes use the selected locale. Existing security errors use translated known copy or safe Portuguese failure guidance, without changing API authorization or exposing new account details.
+
+Validate explicit Portuguese flows plus the existing English suite against optimized builds, then use a disposable account through actual public/LAN ingress after deployment. Preserve original identities, native data, runtime configuration and ports. No database migration is needed. Image rollback retains live data/master key; the browser preference can remain harmlessly saved when older images ignore it.

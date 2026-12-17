@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../../../locale-provider";
+
 // beui.dev/components/blocks/morphing-search
 
 import { Clock, LoaderCircle, Search, X } from "lucide-react";
@@ -192,6 +194,7 @@ export function MorphingSearchChips({
   actions,
   className,
 }: MorphingSearchChipsProps) {
+  const { tr } = useI18n();
   const reduce = useReducedMotion();
   const [chips, setChips] = useControllable(
     chipsProp,
@@ -527,7 +530,7 @@ export function MorphingSearchChips({
     <>
       <div className="flex h-9 items-center justify-between px-3">
         <span className="text-xs font-medium text-muted-foreground">
-          {trimmed ? "Suggestions" : "Recent"}
+          {trimmed ? tr("Suggestions") : tr("Recent")}
         </span>
         {!trimmed && recents.length > 0 ? (
           <button
@@ -539,7 +542,7 @@ export function MorphingSearchChips({
             }}
             className="rounded-md px-1.5 py-0.5 text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Clear
+            {tr("Clear")}
           </button>
         ) : null}
       </div>
@@ -547,7 +550,7 @@ export function MorphingSearchChips({
         <div
           id={listId}
           role="listbox"
-          aria-label={trimmed ? "Suggestions" : "Recent searches"}
+          aria-label={trimmed ? tr("Suggestions") : tr("Recent searches")}
           aria-busy={loading || undefined}
           className="max-h-[min(20rem,45vh)] overflow-y-auto overscroll-contain [scrollbar-width:thin]"
         >
@@ -620,7 +623,7 @@ export function MorphingSearchChips({
             aria-hidden="true"
             className="size-4 motion-safe:animate-spin"
           />
-          Searching…
+          {tr("Searching…")}
         </div>
       ) : null}
     </>
@@ -766,7 +769,7 @@ export function MorphingSearchChips({
                 <button
                   type="button"
                   disabled={disabled}
-                  aria-label={`Remove filter ${chip}`}
+                  aria-label={tr("Remove filter {v0}", { v0: chip })}
                   onClick={() => removeChip(chip)}
                   className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
                 >
@@ -783,7 +786,7 @@ export function MorphingSearchChips({
           transition={layout}
           type="text"
           role="combobox"
-          aria-label={label}
+          aria-label={tr(label)}
           aria-expanded={panelOpen}
           aria-controls={panelOpen && showList ? listId : undefined}
           aria-autocomplete="list"
@@ -794,7 +797,7 @@ export function MorphingSearchChips({
           enterKeyHint="search"
           disabled={disabled}
           value={query}
-          placeholder={placeholder}
+          placeholder={tr(placeholder)}
           onChange={(event) => {
             setQuery(event.target.value);
             if (!open) setOpen(true);
@@ -826,12 +829,12 @@ export function MorphingSearchChips({
           ))
         : null}
       <span id={hintId} className="sr-only">
-        Enter adds a filter. Backspace at the start of the field selects the
-        last filter, and again removes it. Delete removes the highlighted recent
-        search.
+        {tr(
+          "Enter adds a filter. Backspace at the start of the field selects the last filter, and again removes it. Delete removes the highlighted recent search.",
+        )}
       </span>
       <span aria-live="polite" className="sr-only">
-        {announcement.text}
+        {tr(announcement.text)}
         {/* Alternates an invisible character so a repeated message still changes. */}
         {announcement.count % 2 ? " " : ""}
       </span>

@@ -1660,3 +1660,52 @@
     display: none;
   }
 }
+/* A saved language choice beside the theme control; also reachable before login. */
+.language-switcher {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-weight: 500;
+}
+.language-switcher select {
+  width: 9.5rem;
+  min-width: 0;
+  padding: 0.45rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.language-switcher select:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.language-switcher-floating {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  z-index: 40;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.6rem;
+  background: var(--background, #fff);
+  box-shadow: 0 2px 12px #0002;
+}
+@media (max-width: 640px) {
+  .aia-header {
+    gap: 0.4rem;
+    padding-inline: 0.75rem;
+  }
+  .aia-header > nav {
+    display: none;
+  }
+  .aia-header .language-switcher select {
+    width: 6rem;
+  }
+}

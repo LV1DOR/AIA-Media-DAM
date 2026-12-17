@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
 import { useEffect, useState } from "react";
 import Counter from "./react-bits/Counter";
 import { remainingSeconds, expiryParts } from "../lib/expiry";
@@ -33,10 +35,11 @@ export function ExpiryCountdown({
   expiresAt: string;
   seconds: number | null;
 }) {
-  if (seconds === null) return <p>Expiry time unavailable</p>;
+  const { tr, locale } = useI18n();
+  if (seconds === null) return <p>{tr("Expiry time unavailable")}</p>;
   return (
     <div className="expiry-status" aria-live="off">
-      <span className="expiry-caption">TIME REMAINING</span>
+      <span className="expiry-caption">{tr("TIME REMAINING")}</span>
       <div className="expiry-countdown" aria-hidden="true">
         {expiryParts(seconds).map((value, i) => (
           <div className="expiry-unit" key={i} data-value={value}>
@@ -52,13 +55,13 @@ export function ExpiryCountdown({
               motionBlur={false}
               duration={0.4}
             />
-            <span>{["DAYS", "HOURS", "MIN", "SEC"][i]}</span>
+            <span>{tr(["DAYS", "HOURS", "MIN", "SEC"][i])}</span>
           </div>
         ))}
       </div>
       <time className="sr-only" dateTime={expiresAt}>
-        Transfer expires{" "}
-        {new Date(expiresAt).toLocaleString(undefined, {
+        {tr("Transfer expires")}{" "}
+        {new Date(expiresAt).toLocaleString(locale, {
           dateStyle: "full",
           timeStyle: "long",
         })}

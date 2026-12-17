@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../locale-provider";
+
 // Adapted from the owner's 21st.dev ImageGallery / AnimatedImage; original retained in docs/frontend/references.
 import React, { memo, useMemo, useRef, useState, useEffect } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
@@ -17,7 +19,7 @@ import {
   Info,
   Tags,
 } from "lucide-react";
-import { formatBytes, type Asset } from "@aia/contracts";
+import { type Asset } from "@aia/contracts";
 import { AspectRatio } from "./aspect-ratio";
 import {
   DropdownMenu,
@@ -37,6 +39,7 @@ export const AnimatedImage = memo(function AnimatedImage({
   asset: Asset;
   className?: string;
 }) {
+  const { tr } = useI18n();
   const ref = useRef<HTMLDivElement>(null),
     isInView = useInView(ref, { once: true, margin: "160px" }),
     reduced = useReducedMotion();
@@ -62,10 +65,10 @@ export const AnimatedImage = memo(function AnimatedImage({
         <span
           className="gallery-image-error"
           role="img"
-          aria-label={"Preview unavailable for " + asset.title}
+          aria-label={tr("Preview unavailable for ") + asset.title}
         >
           <ImageIcon size={24} />
-          <small>Preview unavailable</small>
+          <small>{tr("Preview unavailable")}</small>
         </span>
       ) : (
         <img
@@ -112,6 +115,7 @@ export function ImageGallery({
   canEditTags,
   onTagsSaved,
 }: ImageGalleryProps) {
+  const { tr, formatSize } = useI18n();
   const [tagAsset, setTagAsset] = useState<number | null>(null);
   const photos = useMemo<AssetPhoto[]>(
     () =>
@@ -129,7 +133,7 @@ export function ImageGallery({
       <label className="gallery-check" onClick={(e) => e.stopPropagation()}>
         <input
           type="checkbox"
-          aria-label={"Select " + asset.title}
+          aria-label={tr("Select ") + asset.title}
           checked={selected.has(asset.id)}
           onChange={(event) =>
             onSelect(asset.id, !!(event.nativeEvent as MouseEvent).shiftKey)
@@ -150,7 +154,7 @@ export function ImageGallery({
         )}
         <button
           className="gallery-icon"
-          aria-label={"Fullscreen " + asset.title}
+          aria-label={tr("Fullscreen ") + asset.title}
           onClick={() => onPreview(asset.id)}
         >
           <Expand size={15} />
@@ -159,7 +163,7 @@ export function ImageGallery({
           <DropdownMenuTrigger asChild>
             <button
               className="gallery-icon"
-              aria-label={"Actions for " + asset.title}
+              aria-label={tr("Actions for ") + asset.title}
             >
               <MoreHorizontal size={17} />
             </button>
@@ -167,30 +171,30 @@ export function ImageGallery({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onOpen(asset.id)}>
               <Info />
-              Details
+              {tr("Details")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onPreview(asset.id)}>
               <Expand />
-              Fullscreen preview
+              {tr("Fullscreen preview")}
             </DropdownMenuItem>
             {canEditTags && (
               <DropdownMenuItem
                 onSelect={() => setTimeout(() => setTagAsset(asset.id), 0)}
               >
                 <Tags />
-                Edit tags
+                {tr("Edit tags")}
               </DropdownMenuItem>
             )}
             {asset.state === 0 && (
               <DropdownMenuItem onClick={() => onShare([asset])}>
                 <Send />
-                Share
+                {tr("Share")}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem asChild>
               <a href={"/api/library/" + asset.id + "/download"}>
                 <Download />
-                Download original
+                {tr("Download original")}
               </a>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -203,14 +207,14 @@ export function ImageGallery({
       <div
         className="gallery-list"
         role="table"
-        aria-label="Media assets"
+        aria-label={tr("Media assets")}
         aria-busy={busy}
       >
         <div role="row" className="gallery-list-heading">
-          <span role="columnheader">Asset</span>
-          <span role="columnheader">Event</span>
-          <span role="columnheader">Format</span>
-          <span role="columnheader">Size</span>
+          <span role="columnheader">{tr("Asset")}</span>
+          <span role="columnheader">{tr("Event")}</span>
+          <span role="columnheader">{tr("Format")}</span>
+          <span role="columnheader">{tr("Size")}</span>
         </div>
         {assets.map((asset) => (
           <article
@@ -232,7 +236,7 @@ export function ImageGallery({
               <input
                 type="checkbox"
                 checked={selected.has(asset.id)}
-                aria-label={"Select " + asset.title}
+                aria-label={tr("Select ") + asset.title}
                 onChange={(event) =>
                   onSelect(
                     asset.id,
@@ -244,7 +248,7 @@ export function ImageGallery({
             <div role="cell" className="gallery-list-name-cell">
               <button
                 className="gallery-list-name"
-                aria-label={"View " + asset.title}
+                aria-label={tr("View ") + asset.title}
                 aria-pressed={
                   selected.size ? selected.has(asset.id) : undefined
                 }
@@ -259,7 +263,7 @@ export function ImageGallery({
                 </span>
                 <span>
                   <strong>{asset.title}</strong>
-                  <small>{asset.year || "Year not set"}</small>
+                  <small>{asset.year || tr("Year not set")}</small>
                 </span>
               </button>
             </div>
@@ -268,7 +272,7 @@ export function ImageGallery({
             </span>
             <span role="cell">{asset.extension.toUpperCase()}</span>
             <span role="cell">
-              {asset.bytes ? formatBytes(asset.bytes) : "—"}
+              {asset.bytes ? formatSize(asset.bytes) : "—"}
             </span>
             <div
               role="cell"
@@ -285,7 +289,7 @@ export function ImageGallery({
               )}
               <button
                 className="gallery-icon"
-                aria-label={"Fullscreen " + asset.title}
+                aria-label={tr("Fullscreen ") + asset.title}
                 onClick={() => onPreview(asset.id)}
               >
                 <Expand size={16} />
@@ -321,7 +325,7 @@ export function ImageGallery({
       >
         <button
           className="gallery-card-open"
-          aria-label={"View " + photo.asset.title}
+          aria-label={tr("View ") + photo.asset.title}
           aria-pressed={
             selected.size ? selected.has(photo.asset.id) : undefined
           }
@@ -354,7 +358,11 @@ export function ImageGallery({
     ),
   };
   return (
-    <div className="media-gallery" aria-label="Media gallery" aria-busy={busy}>
+    <div
+      className="media-gallery"
+      aria-label={tr("Media gallery")}
+      aria-busy={busy}
+    >
       {mode === "masonry" ? (
         <MasonryPhotoAlbum
           photos={photos}
@@ -379,8 +387,13 @@ export function ImageGallery({
   );
 }
 export function GallerySkeleton() {
+  const { tr } = useI18n();
   return (
-    <div className="gallery-skeleton" aria-label="Loading media" role="status">
+    <div
+      className="gallery-skeleton"
+      aria-label={tr("Loading media")}
+      role="status"
+    >
       {Array.from({ length: 12 }, (_, i) => (
         <div key={i} />
       ))}

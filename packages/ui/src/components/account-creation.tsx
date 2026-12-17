@@ -1,7 +1,10 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
 import { useRef, useState } from "react";
 import { post } from "../lib/api";
 export function AccountCreation({ onDone }: { onDone: () => void }) {
+  const { tr, locale, errorText } = useI18n();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [invitation, setInvitation] = useState<{
@@ -16,14 +19,17 @@ export function AccountCreation({ onDone }: { onDone: () => void }) {
       <div className="creation-card">
         {invitation ? (
           <>
-            <span className="section-label">READY TO SHARE</span>
-            <h2>Invitation created</h2>
+            <span className="section-label">{tr("READY TO SHARE")}</span>
+            <h2>{tr("Invitation created")}</h2>
             <p>
-              Send this private link to {invitation.user.name}. They will choose
-              a password and set up their authenticator.
+              {tr("Send this private link to ")}
+              {invitation.user.name}
+              {tr(
+                ". They will choose a password and set up their authenticator.",
+              )}
             </p>
             <label>
-              Invitation link
+              {tr("Invitation link")}
               <input
                 readOnly
                 value={invitation.invitationUrl}
@@ -31,9 +37,9 @@ export function AccountCreation({ onDone }: { onDone: () => void }) {
               />
             </label>
             <p className="helper">
-              Single use. Expires{" "}
-              {new Date(invitation.expiresAt).toLocaleString()}. Creating a
-              replacement invalidates the previous link.
+              {tr("Single use. Expires")}{" "}
+              {new Date(invitation.expiresAt).toLocaleString(locale)}
+              {tr(". Creating a replacement invalidates the previous link.")}
             </p>
             <button
               className="button primary"
@@ -46,19 +52,20 @@ export function AccountCreation({ onDone }: { onDone: () => void }) {
                 }
               }}
             >
-              {copied ? "Copied" : "Copy invitation link"}
+              {copied ? tr("Copied") : tr("Copy invitation link")}
             </button>
             <button className="text-button" onClick={onDone}>
-              Done
+              {tr("Done")}
             </button>
           </>
         ) : (
           <>
-            <span className="section-label">GROW YOUR TEAM</span>
-            <h2>Invite a staff member</h2>
+            <span className="section-label">{tr("GROW YOUR TEAM")}</span>
+            <h2>{tr("Invite a staff member")}</h2>
             <p>
-              They set their own password and authenticator before gaining
-              access.
+              {tr(
+                "They set their own password and authenticator before gaining access.",
+              )}
             </p>
             <form
               className="new-user-form"
@@ -89,11 +96,11 @@ export function AccountCreation({ onDone }: { onDone: () => void }) {
             >
               <div className="form-grid">
                 <label>
-                  Full name
+                  {tr("Full name")}
                   <input name="name" required maxLength={80} autoFocus />
                 </label>
                 <label>
-                  Username
+                  {tr("Username")}
                   <input
                     name="username"
                     required
@@ -104,20 +111,20 @@ export function AccountCreation({ onDone }: { onDone: () => void }) {
                   />
                 </label>
                 <label>
-                  Role
+                  {tr("Role")}
                   <select name="role">
-                    <option value="marketer">Marketing user</option>
-                    <option value="reviewer">Media editor</option>
-                    <option value="admin">Administrator</option>
+                    <option value="marketer">{tr("Marketing user")}</option>
+                    <option value="reviewer">{tr("Media editor")}</option>
+                    <option value="admin">{tr("Administrator")}</option>
                   </select>
                 </label>
               </div>
               <label className="check-label">
                 <input type="checkbox" name="library" defaultChecked />
-                Create corresponding library access
+                {tr("Create corresponding library access")}
               </label>
               <button className="button primary" disabled={busy}>
-                {busy ? "Creating invitation…" : "Create invitation"}
+                {busy ? tr("Creating invitation…") : tr("Create invitation")}
               </button>
               <button
                 type="button"
@@ -125,14 +132,14 @@ export function AccountCreation({ onDone }: { onDone: () => void }) {
                 disabled={busy}
                 onClick={onDone}
               >
-                Cancel
+                {tr("Cancel")}
               </button>
             </form>
           </>
         )}
         {error && (
           <p className="error" role="alert">
-            {error}
+            {errorText(error)}
           </p>
         )}
       </div>

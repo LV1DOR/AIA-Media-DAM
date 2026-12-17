@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../../../locale-provider";
+
 // beui.dev/components/blocks/file-upload
 
 import {
@@ -171,6 +173,7 @@ function RowAction({
   retryable?: boolean;
   reduce?: boolean;
 }) {
+  const { tr } = useI18n();
   if (state === "uploading") {
     return <span aria-hidden="true" className="size-9 shrink-0" />;
   }
@@ -180,7 +183,7 @@ function RowAction({
       <Tooltip content="Upload complete" side="top" delay={100}>
         <motion.span
           role="status"
-          aria-label={`Upload complete for ${label}`}
+          aria-label={tr("Upload complete for {v0}", { v0: label })}
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.75 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={ITEM_TRANSITION}
@@ -197,7 +200,7 @@ function RowAction({
       <Tooltip content="Removing attachment" side="top" delay={100}>
         <span
           role="status"
-          aria-label={`Removing ${label}`}
+          aria-label={tr("Removing {v0}", { v0: label })}
           className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground"
         >
           <motion.span
@@ -222,7 +225,7 @@ function RowAction({
         <Tooltip content="Upload failed" side="top" delay={100}>
           <span
             role="status"
-            aria-label={`Upload failed for ${label}`}
+            aria-label={tr("Upload failed for {v0}", { v0: label })}
             className="grid size-9 shrink-0 place-items-center rounded-xl text-destructive"
           >
             <AlertCircle className="size-4" />
@@ -235,7 +238,7 @@ function RowAction({
       <Tooltip content="Retry upload" side="top" delay={100}>
         <motion.button
           type="button"
-          aria-label={`Retry ${label}`}
+          aria-label={tr("Retry {v0}", { v0: label })}
           onClick={onClick}
           whileTap={reduce ? undefined : { scale: 0.92 }}
           transition={SPRING_PRESS}
@@ -251,7 +254,7 @@ function RowAction({
     <Tooltip content="Remove attachment" side="top" delay={100}>
       <motion.button
         type="button"
-        aria-label={`Remove ${label}`}
+        aria-label={tr("Remove {v0}", { v0: label })}
         onClick={onClick}
         whileTap={reduce ? undefined : { scale: 0.92 }}
         transition={SPRING_PRESS}
@@ -274,6 +277,7 @@ function ImageThumbnail({
   onPreview: (item: AttachmentUploadItem) => void;
   reduce: boolean;
 }) {
+  const { tr } = useI18n();
   const src = imageSource(item);
 
   if (!src) {
@@ -301,14 +305,14 @@ function ImageThumbnail({
             className="h-20 w-full rounded-lg object-cover"
           />
           <span className="block px-1 pb-0.5 pt-1 text-center text-[10px] font-medium text-muted-foreground">
-            Click to preview
+            {tr("Click to preview")}
           </span>
         </span>
       }
     >
       <motion.button
         type="button"
-        aria-label={`Preview ${item.name}`}
+        aria-label={tr("Preview {v0}", { v0: item.name })}
         onClick={(event) => {
           onPreview(item);
         }}
@@ -340,6 +344,7 @@ function ImagePreviewDialog({
   reduce: boolean;
   layoutId?: string;
 }) {
+  const { tr } = useI18n();
   const previousItem = useRef<string | null>(null),
     returnFocus = useRef<HTMLElement | null>(null);
   if (item && previousItem.current !== item.id) {
@@ -369,7 +374,8 @@ function ImagePreviewDialog({
           }}
         >
           <Dialog.Title className="sr-only">
-            Preview of {item?.name}
+            {tr("Preview of ")}
+            {item?.name}
           </Dialog.Title>
           {item && (
             <motion.img
@@ -381,7 +387,7 @@ function ImagePreviewDialog({
           )}
           <Dialog.Close
             className="attachment-preview-close"
-            aria-label="Close image preview"
+            aria-label={tr("Close image preview")}
           >
             <X size={20} />
           </Dialog.Close>
@@ -422,6 +428,7 @@ function AttachmentRow({
   reduce: boolean;
   className?: string;
 }) {
+  const { tr, errorText } = useI18n();
   const size = formatBytes(item.size);
   const progress =
     item.duration && item.duration > 0
@@ -454,7 +461,7 @@ function AttachmentRow({
   const uploadProgress = (
     <motion.span
       role="progressbar"
-      aria-label={`Uploading ${item.name}`}
+      aria-label={tr("Uploading {v0}", { v0: item.name })}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={item.progress ?? 0}
@@ -552,7 +559,7 @@ function AttachmentRow({
             </span>
             <motion.button
               type="button"
-              aria-label={`${playing ? "Pause" : "Play"} ${item.name}`}
+              aria-label={`${playing ? tr("Pause") : tr("Play")} ${item.name}`}
               onClick={() => onAudioToggle?.(item)}
               whileTap={{ scale: 0.94 }}
               transition={SPRING_PRESS}
@@ -583,7 +590,7 @@ function AttachmentRow({
               </span>
               {failed ? (
                 <span className="block truncate text-[11px] text-destructive">
-                  {item.error ?? "Upload failed"}
+                  {item.error ? errorText(item.error) : tr("Upload failed")}
                 </span>
               ) : null}
             </span>
@@ -595,7 +602,7 @@ function AttachmentRow({
                 href={item.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                aria-label={`Open ${item.name}`}
+                aria-label={tr("Open {v0}", { v0: item.name })}
                 className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <ExternalLink className="size-4" />
@@ -658,6 +665,7 @@ export function AttachmentUpload({
   className,
   classNames,
 }: AttachmentUploadProps) {
+  const { tr } = useI18n();
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
   const inputId = useId();
@@ -852,7 +860,7 @@ export function AttachmentUpload({
           ref={inputRef}
           id={inputId}
           type="file"
-          aria-label="Upload attachments"
+          aria-label={tr("Upload attachments")}
           accept={accept}
           multiple={multiple}
           disabled={disabled || maxReached}
@@ -925,13 +933,19 @@ export function AttachmentUpload({
             <Upload className="size-[18px]" />
           </motion.span>
           <span className="text-sm font-semibold tracking-[-0.01em] text-foreground">
-            {maxReached ? "Attachment limit reached" : title}
+            {maxReached ? tr("Attachment limit reached") : title}
           </span>
           <span className="mt-1 text-xs leading-5 text-muted-foreground">
             {maxReached
-              ? `${items.length} of ${maxFiles} attachments added`
-              : (description ??
-                `Maximum ${formatMaxSize(maxFileSize)} file size`)}
+              ? tr("{v0} of {v1} attachments added", {
+                  v0: items.length,
+                  v1: maxFiles,
+                })
+              : description
+                ? tr(description)
+                : tr("Maximum {v0} file size", {
+                    v0: formatMaxSize(maxFileSize),
+                  })}
           </span>
         </motion.button>
 
@@ -941,7 +955,7 @@ export function AttachmentUpload({
               id={`${inputId}-attachments`}
               className="text-sm font-semibold text-foreground"
             >
-              {attachmentsLabel}
+              {tr(attachmentsLabel)}
             </h3>
 
             {items.length > 0 ? (

@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
 import { useState, useEffect, useRef } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -38,6 +40,7 @@ function TagChoices({
   value: string[];
   onChange: (v: string[]) => void;
 }) {
+  const { tr } = useI18n();
   const [search, setSearch] = useState("");
   const toggle = (tag: string) =>
     onChange(
@@ -48,32 +51,32 @@ function TagChoices({
   const create = search.trim().normalize("NFKC");
   return (
     <>
-      <div className="tag-chips" aria-label="Chosen tags">
+      <div className="tag-chips" aria-label={tr("Chosen tags")}>
         {value.length ? (
           value.map((tag) => (
             <button
               key={fold(tag)}
               type="button"
               onClick={() => toggle(tag)}
-              aria-label={"Remove tag " + tag}
+              aria-label={tr("Remove tag ") + tag}
             >
               {tag}
               <X size={12} />
             </button>
           ))
         ) : (
-          <span className="helper">No tags selected</span>
+          <span className="helper">{tr("No tags selected")}</span>
         )}
       </div>
-      <Command label="Search tags" className="tag-command">
+      <Command label={tr("Search tags")} className="tag-command">
         <Command.Input
-          aria-label="Search tags"
-          placeholder="Find a tag or type a new one"
+          aria-label={tr("Search tags")}
+          placeholder={tr("Find a tag or type a new one")}
           value={search}
           onValueChange={setSearch}
         />
         <Command.List>
-          <Command.Empty>No matching tags</Command.Empty>
+          <Command.Empty>{tr("No matching tags")}</Command.Empty>
           {data.options.map((option) => (
             <Command.Item
               key={option.id}
@@ -103,13 +106,14 @@ function TagChoices({
                   setSearch("");
                 }}
               >
-                Create {create}
+                {tr("Create ")}
+                {create}
               </Command.Item>
             )}
         </Command.List>
       </Command>
       <small className="helper">
-        New tags are subject to native field permissions.
+        {tr("New tags are subject to native field permissions.")}
       </small>
     </>
   );
@@ -125,6 +129,7 @@ export function TagPopover({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
+  const { tr, errorText } = useI18n();
   const mobile = useIsMobile();
   const [data, setData] = useState<TagData | null>(null),
     [value, setValue] = useState<string[]>([]),
@@ -178,22 +183,23 @@ export function TagPopover({
   const body = (
     <>
       {" "}
-      <h3>Edit tags</h3>
+      <h3>{tr("Edit tags")}</h3>
       <p className="helper">{asset.title}</p>
       {!data && !error && (
         <p role="status">
-          <Loader2 className="spin" size={16} /> Loading current tags...
+          <Loader2 className="spin" size={16} />
+          {tr(" Loading current tags...")}
         </p>
       )}
       {data &&
         (data.editable ? (
           <TagChoices data={data} value={value} onChange={setValue} />
         ) : (
-          <p>Native edit access is not available.</p>
+          <p>{tr("Native edit access is not available.")}</p>
         ))}
       {error && (
         <p role="alert" className="error-text">
-          {error}
+          {errorText(error)}
         </p>
       )}
       <div className="tag-actions">
@@ -202,14 +208,14 @@ export function TagPopover({
           disabled={busy}
           onClick={() => onOpenChange(false)}
         >
-          Cancel
+          {tr("Cancel")}
         </button>
         <button
           className="button primary small"
           disabled={busy || !data?.editable}
           onClick={save}
         >
-          {busy ? "Saving..." : "Save tags"}
+          {busy ? tr("Saving...") : tr("Save tags")}
         </button>
       </div>
     </>
@@ -219,7 +225,7 @@ export function TagPopover({
       ref={trigger}
       type="button"
       className="gallery-icon gallery-tag-trigger"
-      aria-label={"Edit tags for " + asset.title}
+      aria-label={tr("Edit tags for ") + asset.title}
     >
       <Tags size={16} />
     </button>
@@ -241,7 +247,8 @@ export function TagPopover({
             onClick={(e) => e.stopPropagation()}
           >
             <Dialog.Title className="sr-only">
-              Edit tags for {asset.title}
+              {tr("Edit tags for ")}
+              {asset.title}
             </Dialog.Title>
             {body}
           </Dialog.Content>
@@ -263,7 +270,7 @@ export function TagPopover({
           align="end"
           collisionPadding={12}
           role="dialog"
-          aria-label={"Edit tags for " + asset.title}
+          aria-label={tr("Edit tags for ") + asset.title}
           onClick={(e) => e.stopPropagation()}
         >
           {body}
@@ -281,6 +288,7 @@ export function BulkTags({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { tr, errorText } = useI18n();
   const [data, setData] = useState<TagData | null>(null),
     [value, setValue] = useState<string[]>([]),
     [mode, setMode] = useState<"add" | "remove">("add"),
@@ -377,9 +385,13 @@ export function BulkTags({
           }}
         >
           <div className="modal-head">
-            <Dialog.Title>Edit tags - {assets.length} assets</Dialog.Title>
+            <Dialog.Title>
+              {tr("Edit tags - ")}
+              {assets.length}
+              {tr(" assets")}
+            </Dialog.Title>
             <button
-              aria-label="Close tag editor"
+              aria-label={tr("Close tag editor")}
               className="icon-button"
               disabled={busy}
               onClick={onClose}
@@ -390,24 +402,31 @@ export function BulkTags({
           <div className="dialog-form">
             <p id="bulk-tags-effect">
               {mode === "add"
-                ? "Add chosen tags to each asset. Existing tags stay in place."
-                : "Remove only chosen tags from each asset. All other tags stay in place."}{" "}
-              Saves are per asset and may partially fail.
+                ? tr(
+                    "Add chosen tags to each asset. Existing tags stay in place.",
+                  )
+                : tr(
+                    "Remove only chosen tags from each asset. All other tags stay in place.",
+                  )}{" "}
+              {tr("Saves are per asset and may partially fail.")}
             </p>
             <label>
-              Tag action
+              {tr("Tag action")}
               <select
-                aria-label="Tag action"
+                aria-label={tr("Tag action")}
                 value={mode}
                 disabled={busy || finished}
                 onChange={(e) => setMode(e.target.value as "add" | "remove")}
               >
-                <option value="add">Add tags</option>
-                <option value="remove">Remove tags</option>
+                <option value="add">{tr("Add tags")}</option>
+                <option value="remove">{tr("Remove tags")}</option>
               </select>
             </label>
             {mixed.length > 0 && (
-              <p className="helper">Current tags: {mixed.join(", ")}</p>
+              <p className="helper">
+                {tr("Current tags: ")}
+                {mixed.join(", ")}
+              </p>
             )}
             {data && !busy && !finished && (
               <TagChoices
@@ -416,11 +435,16 @@ export function BulkTags({
                 onChange={setValue}
               />
             )}{" "}
-            {!data && !error && <p role="status">Loading selected assets...</p>}
-            {error && <p role="alert">{error}</p>}
+            {!data && !error && (
+              <p role="status">{tr("Loading selected assets...")}</p>
+            )}
+            {error && <p role="alert">{errorText(error)}</p>}
             {(busy || finished) && (
               <p role="status">
-                {progress} processed - {failed.length} failed
+                {progress}
+                {tr(" processed - ")}
+                {failed.length}
+                {tr(" failed")}
                 {finished && !failed.length ? " - Saved" : ""}
               </p>
             )}
@@ -428,7 +452,8 @@ export function BulkTags({
               <ul className="tag-failures">
                 {failed.map((f) => (
                   <li key={f.id}>
-                    Asset {f.id}: {f.error}
+                    {tr("Asset ")}
+                    {f.id}: {errorText(f.error)}
                   </li>
                 ))}
               </ul>
@@ -439,7 +464,7 @@ export function BulkTags({
                 disabled={busy}
                 onClick={onClose}
               >
-                Done
+                {tr("Done")}
               </button>
               {finished && failed.length > 0 ? (
                 <button
@@ -447,7 +472,7 @@ export function BulkTags({
                   disabled={busy}
                   onClick={() => void save(true)}
                 >
-                  Retry failed assets
+                  {tr("Retry failed assets")}
                 </button>
               ) : (
                 !finished && (
@@ -456,7 +481,7 @@ export function BulkTags({
                     disabled={busy || !data || !value.length}
                     onClick={() => void save()}
                   >
-                    {busy ? "Saving..." : "Apply tags"}
+                    {busy ? tr("Saving...") : tr("Apply tags")}
                   </button>
                 )
               )}

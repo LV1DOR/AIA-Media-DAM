@@ -19,13 +19,13 @@ AIA Media helps the team find the right shot, keep it organised and send it to s
 - **Invite the team.** An administrator creates an invitation link and sends it to the new member. They choose a password, add a profile photo and set up an authenticator before gaining access. Their photo then appears throughout the workspace.
 - **Manage staff access.** Administrators can disable an account or remove it after confirming its username. Removal revokes its transfer links and preserves library originals.
 - **Recover your password.** Choose Forgot password? on either sign-in page, enter your username and verify your authenticator code, then set a new password. Existing sessions and remembered browsers are signed out.
-- **Make the workspace yours.** Use light or charcoal dark mode. Administrators can manage the separate public photos shown behind the login and signup pages; private library images stay private.
+- **Make the workspace yours.** Choose English or Português (Portugal) beside the light/dark mode control. Language is saved for this browser and address, including sign-in and recipient pages. Administrators can manage the separate public photos shown behind the login and signup pages; private library images stay private.
 
 ## Animations and image quality
 
 Library cards load the same sharp, existing preview rendition as the enlarged viewer, with lazy loading and bounded infinite scrolling. Downloads still contain the untouched originals.
 
-The **Animations: on/off** control in the bottom-right corner controls the moving photo wall and the signed-in mouse follower. Background motion starts **on** by default; your explicit on/off choice is saved for this browser and site. Login, signup and recipient pages always use the normal cursor. The custom cursor appears only in the signed-in workspace with animations on and a mouse connected.
+The **Animations: on/off** control is in the sidebar after login and in the bottom-right corner before login. It controls the moving photo wall and the signed-in mouse follower. Background motion starts **on** by default; your explicit on/off choice is saved for this browser and site. Login, signup and recipient pages always use the normal cursor. The custom cursor appears only in the signed-in workspace with animations on and a mouse connected.
 
 The **3D welcome lanyard is always enabled**, independently of that toggle and OS motion preferences. It needs browser WebGL graphics acceleration; genuine graphics failures show guidance and a retry. Private library photos are never used on signed-out pages.
 

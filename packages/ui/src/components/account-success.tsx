@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { generateBadgeImages, type BadgeImages } from "../lib/badge-images";
 const Lanyard = lazy(() => import("./react-bits/Lanyard"));
@@ -30,6 +32,7 @@ export function AccountSuccess({
   photo: File | null;
   onContinue: () => void;
 }) {
+  const { tr } = useI18n();
   const [attempt, setAttempt] = useState(0);
   const [images, setImages] = useState<BadgeImages | null>(null),
     [fallback, setFallback] = useState(false),
@@ -71,20 +74,23 @@ export function AccountSuccess({
     <img
       className="static-badge"
       src={images.front}
-      alt={`Welcome badge for ${name}`}
+      alt={tr("Welcome badge for {v0}", { v0: name })}
     />
   ) : (
     <div className="badge-loading" role="status">
       {error
-        ? "Badge preview unavailable. Your account is ready."
-        : "Preparing your welcome badge…"}
+        ? tr("Badge preview unavailable. Your account is ready.")
+        : tr("Preparing your welcome badge…")}
     </div>
   );
   return (
     <section className="account-success">
-      <span className="section-label">WELCOME TO AIA MEDIA</span>
-      <h1>Account created successfully</h1>
-      <p>{name}, your password and authenticator are ready.</p>
+      <span className="section-label">{tr("WELCOME TO AIA MEDIA")}</span>
+      <h1>{tr("Account created successfully")}</h1>
+      <p>
+        {name}
+        {tr(", your password and authenticator are ready.")}
+      </p>
       <div className="badge-stage">
         {!images || fallback ? (
           still
@@ -119,13 +125,14 @@ export function AccountSuccess({
       </div>
       {images && !fallback && (
         <p className="lanyard-instructions">
-          Drag to swing. Click the badge to flip.
+          {tr("Drag to swing. Click the badge to flip.")}
         </p>
       )}
       {fallback && (
         <p role="status">
-          3D graphics are unavailable in this browser. Enable graphics
-          acceleration in your browser settings, then{" "}
+          {tr(
+            "3D graphics are unavailable in this browser. Enable graphics acceleration in your browser settings, then",
+          )}{" "}
           <button
             type="button"
             className="button secondary"
@@ -135,12 +142,12 @@ export function AccountSuccess({
               setAttempt((value) => value + 1);
             }}
           >
-            Retry 3D badge
+            {tr("Retry 3D badge")}
           </button>
         </p>
       )}
       <button className="button primary" onClick={onContinue}>
-        Continue to your workspace
+        {tr("Continue to your workspace")}
       </button>
     </section>
   );

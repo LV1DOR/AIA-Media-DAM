@@ -1,8 +1,11 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
 import { useEffect, useState } from "react";
 import { api, post } from "../lib/api";
 type Photo = { id: string; title: string; url: string };
 export function BackgroundSettings() {
+  const { tr, errorText } = useI18n();
   const [photos, setPhotos] = useState<Photo[]>([]),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
@@ -26,18 +29,19 @@ export function BackgroundSettings() {
   }, []);
   return (
     <section className="background-settings">
-      <h3>Public background photos</h3>
+      <h3>{tr("Public background photos")}</h3>
       <p>
-        Choose the photos shown behind login and signup. Uploaded photos are
-        public. Your private media library stays private.
+        {tr(
+          "Choose the photos shown behind login and signup. Uploaded photos are public. Your private media library stays private.",
+        )}
       </p>
       <p className="helper">
-        Up to 12 still JPEG, PNG or WebP images, 8 MB each. Photos are resized
-        and metadata is removed. The default public tiles appear when this list
-        is empty.
+        {tr(
+          "Up to 12 still JPEG, PNG or WebP images, 8 MB each. Photos are resized and metadata is removed. The default public tiles appear when this list is empty.",
+        )}
       </p>
       <label className="background-upload">
-        Upload public photos
+        {tr("Upload public photos")}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -82,16 +86,16 @@ export function BackgroundSettings() {
           }}
         />
       </label>
-      {loading && <p role="status">Loading background photos…</p>}
-      {busy && <p role="status">Updating photos…</p>}
+      {loading && <p role="status">{tr("Loading background photos…")}</p>}
+      {busy && <p role="status">{tr("Updating photos…")}</p>}
       {error && (
         <p className="error" role="alert">
-          {error}
+          {errorText(error)}
         </p>
       )}
       {message && (
         <p className="success" role="status">
-          {message}
+          {tr(message)}
         </p>
       )}
       <div className="background-photo-list">
@@ -102,7 +106,7 @@ export function BackgroundSettings() {
             <button
               className="button secondary small"
               disabled={busy}
-              aria-label={"Remove " + photo.title}
+              aria-label={tr("Remove ") + photo.title}
               onClick={async () => {
                 setBusy(true);
                 setError("");
@@ -120,13 +124,13 @@ export function BackgroundSettings() {
                 }
               }}
             >
-              Remove
+              {tr("Remove")}
             </button>
           </figure>
         ))}
       </div>
       {!loading && !photos.length && (
-        <p>Using the default public photo tiles.</p>
+        <p>{tr("Using the default public photo tiles.")}</p>
       )}
     </section>
   );

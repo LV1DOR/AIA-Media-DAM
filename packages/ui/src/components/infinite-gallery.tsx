@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "./locale-provider";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Asset } from "@aia/contracts";
 import {
@@ -32,6 +34,7 @@ export function InfiniteGallery({
   onVisibleAssets,
   ...gallery
 }: Props) {
+  const { tr, locale } = useI18n();
   const [count, setCount] = useState(1),
     [ready, setReady] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null),
@@ -109,8 +112,11 @@ export function InfiniteGallery({
       <div ref={sentinel} className="infinite-gallery-end" aria-live="polite">
         <p>
           {count >= last && ready
-            ? "You have reached the end of these results."
-            : `${Math.min(count * 48, total).toLocaleString()} of ${total.toLocaleString()} media items reached`}
+            ? tr("You have reached the end of these results.")
+            : tr("{v0} of {v1} media items reached", {
+                v0: Math.min(count * 48, total).toLocaleString(locale),
+                v1: total.toLocaleString(locale),
+              })}
         </p>
         {count < last && (
           <button
@@ -118,7 +124,7 @@ export function InfiniteGallery({
             disabled={!ready}
             onClick={advance}
           >
-            {ready ? "Load more media" : "Loading media..."}
+            {ready ? tr("Load more media") : tr("Loading media...")}
           </button>
         )}
         {count < last && (
@@ -128,7 +134,7 @@ export function InfiniteGallery({
               checked={automatic}
               onChange={(e) => setAutomatic(e.target.checked)}
             />{" "}
-            Load automatically as I scroll
+            {tr("Load automatically as I scroll")}
           </label>
         )}
       </div>
@@ -159,6 +165,7 @@ function GalleryWindow({
   onReady?: (size: number) => void;
   prepare: (page: number, items: Asset[]) => Asset[];
 }) {
+  const { tr, errorText } = useI18n();
   const ref = useRef<HTMLDivElement>(null),
     height = useRef(2600),
     readyRef = useRef(onReady);
@@ -235,7 +242,7 @@ function GalleryWindow({
     <section
       ref={ref}
       data-gallery-window={page}
-      aria-label={`Media group ${page + 1}`}
+      aria-label={tr("Media group {v0}", { v0: page + 1 })}
       onBlurCapture={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node)) return;
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -249,12 +256,12 @@ function GalleryWindow({
           <ImageGallery {...gallery} assets={orderAssets(items, sort)} />
         ) : error ? (
           <div className="infinite-gallery-error" role="alert">
-            <p>{error}</p>
+            <p>{errorText(error)}</p>
             <button
               className="button secondary"
               onClick={() => setRetry((n) => n + 1)}
             >
-              Retry loading media
+              {tr("Retry loading media")}
             </button>
           </div>
         ) : (

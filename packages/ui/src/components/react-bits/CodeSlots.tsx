@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "../locale-provider";
 
 import React, {
   useCallback,
@@ -115,6 +116,7 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
   ariaLabel = "One-time code",
   className = "",
 }) => {
+  const { tr } = useI18n();
   const uid = useId();
   const reduce = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -501,7 +503,7 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
           pattern="[0-9]*"
           value=""
           maxLength={length}
-          aria-label={ariaLabel}
+          aria-label={tr(ariaLabel)}
           aria-invalid={status === "error"}
           aria-describedby={`${uid}-count`}
           disabled={disabled}
@@ -546,8 +548,11 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
       </div>
       <span id={`${uid}-count`} className="code-slots__sr" aria-live="polite">
         {status === "success"
-          ? "Code accepted"
-          : `${view.filter(Boolean).length} of ${length} digits entered`}
+          ? tr("Code accepted")
+          : tr("{v0} of {v1} digits entered", {
+              v0: view.filter(Boolean).length,
+              v1: length,
+            })}
       </span>
     </div>
   );
