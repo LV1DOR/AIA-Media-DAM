@@ -1,0 +1,15 @@
+{
+  "encryptedCheckpointIntegrity": [
+    {
+      "release": "lan-20261116-b9a216f6",
+      "bytes": 748818,
+      "sha256MatchesReceipt": true
+    },
+    {
+      "release": "lan-20261116-48cd3776",
+      "bytes": 769318,
+      "sha256MatchesReceipt": true
+    }
+  ],
+  "destructiveRestorePerformed": false
+}

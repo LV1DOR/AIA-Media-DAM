@@ -249,7 +249,7 @@ test("native upload publishes only after processing and uses numeric false uploa
     )!;
     assert.deepEqual(JSON.parse(publication.get("data")!), { archive: 0 });
     assert.equal(calls.at(-1)!.get("function"), "put_resource_data");
-    assert.equal(calls[0].get("archive"), "-1"); // private while processing, never queued for human review
+    assert.equal(calls[0].get("archive"), "-1"); // private while processing
     const upload = calls.find((c) => c.get("function") === "upload_multipart")!;
     for (const key of ["no_exif", "revert", "autorotate"])
       assert.equal(upload.get(key), "0");
@@ -358,6 +358,64 @@ async function fixture(mfa = false, rs?: ResourceSpace) {
   };
   return { ...instance, config, upstream, cookie, send, close };
 }
+test("library original downloads preserve authorized ranges and unsatisfied range responses", async () => {
+  let observedRange: string | undefined;
+  const source = {
+    detail: async () => ({
+      asset: { state: 0, access: 0, filename: "fixture.png", extension: "png" },
+    }),
+    preview: async (
+      _identity: unknown,
+      _id: number,
+      original: boolean,
+      range?: string,
+    ) => {
+      assert.equal(original, true);
+      observedRange = range;
+      if (range === "bytes=99-")
+        return new Response(null, {
+          status: 416,
+          headers: { "Content-Range": "bytes */8" },
+        });
+      return new Response("abcd", {
+        status: 206,
+        headers: {
+          "Content-Length": "4",
+          "Content-Range": "bytes 0-3/8",
+          "Accept-Ranges": "bytes",
+        },
+      });
+    },
+  } as unknown as ResourceSpace;
+  const f = await fixture(false, source);
+  try {
+    f.store.run(
+      "UPDATE users SET rs_credentials=? WHERE username='admin'",
+      new SecretBox(f.config.masterKey).seal({
+        user: "fixture",
+        key: "fixture",
+      }),
+    );
+    const sendRange = (range: string) =>
+      f.app.inject({
+        url: "/api/library/1/download",
+        headers: { cookie: f.cookie, range },
+      });
+    const partial = await sendRange("bytes=0-3");
+    assert.equal(partial.statusCode, 206);
+    assert.equal(partial.body, "abcd");
+    assert.equal(observedRange, "bytes=0-3");
+    assert.equal(partial.headers["content-range"], "bytes 0-3/8");
+    assert.equal(partial.headers["accept-ranges"], "bytes");
+    const unsatisfied = await sendRange("bytes=99-");
+    assert.equal(unsatisfied.statusCode, 416);
+    assert.equal(unsatisfied.headers["content-range"], "bytes */8");
+    assert.equal((await sendRange("bytes=0-1,4-5")).statusCode, 416);
+  } finally {
+    await f.close();
+  }
+});
+
 async function uploadInvitationPhoto(
   f: Pick<Awaited<ReturnType<typeof fixture>>, "app">,
   raw: string,
@@ -815,7 +873,7 @@ test("bulk metadata authorizes the full selection before writes and reports part
   const rs = {
     detail: async (_who: unknown, id: number) => {
       if (id === 2 && denySecond) throw new UpstreamError(403);
-      return {};
+      return { fields: [{ id: 8, name: "title" }] };
     },
     call: async (_who: unknown, _fn: string, args: Record<string, string>) => {
       if (Number(args.resource) === 2 && failSecond)
@@ -836,7 +894,7 @@ test("bulk metadata authorizes the full selection before writes and reports part
     );
     const payload = {
       resourceIds: [1, 2],
-      fields: [{ id: 3, value: "Synthetic keywords" }],
+      fields: [{ id: 8, value: "Synthetic title" }],
     };
     assert.equal(
       (await f.send("POST", "/api/library/bulk-metadata", payload)).statusCode,
@@ -1014,7 +1072,7 @@ test("collection changes preserve source authorization, transfer namespace and p
       return {};
     },
     call: async (_who: unknown, fn: string, args: Record<string, string>) => {
-      if (fn === "get_user_collections")
+      if (fn === "aia_media_collections")
         return [
           { ref: 1, name: "Project" },
           { ref: 2, name: "[AIA Transfer] protected" },
@@ -1176,7 +1234,7 @@ test("detail membership exposes only caller-visible normal collections after res
     call: async (_who: unknown, fn: string) => {
       calls++;
       if (unavailable) throw new UpstreamError(502);
-      return fn === "get_user_collections"
+      return fn === "aia_media_collections"
         ? [
             { ref: 1, name: "Visible" },
             { ref: 2, name: "[AIA Transfer] reserved" },
@@ -1455,10 +1513,10 @@ test("filesystem storage reports real statfs totals only to administrators and f
   }
 });
 
-test("legacy review states cannot be listed or assigned through the application", async () => {
+test("unsupported lifecycle states cannot be listed or assigned through the application", async () => {
   const f = await fixture();
   try {
-    for (const state of [-1, 1]) {
+    for (const state of [-2, 1, 3]) {
       assert.equal(
         (await f.send("GET", "/api/library?state=" + state)).statusCode,
         400,
@@ -1498,6 +1556,353 @@ test("failed automatic publication cleans up only the new upload", async () => {
     (error) => error instanceof UpstreamError && error.status === 403,
   );
   assert.equal(calls.at(-1), "delete_resource");
+});
+
+test("non-administrator library uploads are durable pending submissions and cannot bypass approval", async () => {
+  const source = new ResourceSpace("http://127.0.0.1:1");
+  let state = -1,
+    sequence = 70;
+  const finalStates: number[] = [];
+  source.call = async <T>(
+    _who: unknown,
+    fn: string,
+    args?: Record<string, string>,
+  ) => {
+    if (fn === "create_resource") return ++sequence as T;
+    if (fn === "get_resource_data") {
+      state = -1;
+      finalStates.push(-1);
+      return { archive: -1, no_file: 0, file_extension: "png" } as T;
+    }
+    if (fn === "put_resource_data") {
+      state = JSON.parse(args!.data).archive;
+      finalStates.push(state);
+    }
+    if (fn === "aia_media_delete_archived") return { deleted: true } as T;
+    return true as T;
+  };
+  source.detail = async (_who, id) => ({
+    asset: {
+      id,
+      state,
+      access: 0,
+      filename: "fixture.png",
+      title: "Fixture",
+      extension: "png",
+    } as any,
+    fields: [],
+  });
+  source.search = async () => ({
+    items: [{ id: 71, state, access: 0 }],
+    total: 1,
+    page: 0,
+  });
+  const f = await fixture(false, source);
+  const directory = await mkdtemp(path.join(tmpdir(), "aia-upload-approval-"));
+  f.config.dataDir = directory;
+  try {
+    const owner = f.store.get<{ id: string }>(
+      "SELECT id FROM users WHERE username='admin'",
+    )!.id;
+    f.store.run(
+      "UPDATE users SET rs_credentials=? WHERE id=?",
+      new SecretBox(f.config.masterKey).seal({
+        user: "synthetic",
+        key: "synthetic",
+      }),
+      owner,
+    );
+    const bytes = await readFile(
+      new URL("./fixtures/profile.png", import.meta.url),
+    );
+    const boundary = "synthetic-approval-boundary";
+    const upload = () =>
+      f.app.inject({
+        method: "POST",
+        url: "/api/library/upload?size=" + bytes.length,
+        headers: {
+          origin,
+          cookie: f.cookie,
+          "content-type": "multipart/form-data; boundary=" + boundary,
+        },
+        payload: Buffer.concat([
+          Buffer.from(
+            "--" +
+              boundary +
+              '\r\nContent-Disposition: form-data; name="file"; filename="fixture.png"\r\nContent-Type: image/png\r\n\r\n',
+          ),
+          bytes,
+          Buffer.from("\r\n--" + boundary + "--\r\n"),
+        ]),
+      });
+    for (const role of ["marketer", "reviewer"]) {
+      f.store.run("UPDATE users SET role=? WHERE id=?", role, owner);
+      const result = await upload();
+      assert.equal(result.statusCode, 200, result.body);
+      assert.equal(result.json().state, -1);
+      const id = result.json().id;
+      assert.deepEqual(
+        {
+          ...f.store.get<object>(
+            "SELECT ready,approved FROM media_uploads WHERE resource_id=?",
+            id,
+          ),
+        },
+        { ready: 1, approved: 0 },
+      );
+      assert.equal(
+        (await f.send("POST", `/api/library/${id}/state`, { state: 0 }))
+          .statusCode,
+        403,
+      );
+      assert.equal(
+        (await f.send("GET", "/api/library?state=-1")).statusCode,
+        403,
+      );
+      assert.equal((await f.send("GET", `/api/library/${id}`)).statusCode, 403);
+      state = 2; // Rejected/archived pending media must not be restored by an editor.
+      assert.equal(
+        (await f.send("POST", `/api/library/${id}/state`, { state: 0 }))
+          .statusCode,
+        403,
+      );
+      assert.equal(
+        (await f.send("POST", `/api/library/${id}/delete`, { resourceId: id }))
+          .statusCode,
+        403,
+      );
+      f.store.run("UPDATE users SET role='admin' WHERE id=?", owner);
+      assert.equal(
+        (await f.send("POST", `/api/library/${id}/state`, { state: 0 }))
+          .statusCode,
+        200,
+      );
+      assert.equal(
+        f.store.get<{ approved: number }>(
+          "SELECT approved FROM media_uploads WHERE resource_id=?",
+          id,
+        )!.approved,
+        1,
+      );
+      assert.equal(
+        (await f.send("POST", `/api/library/${id}/delete`, { resourceId: id }))
+          .statusCode,
+        409,
+      );
+      assert.equal(
+        (await f.send("POST", `/api/library/${id}/state`, { state: 2 }))
+          .statusCode,
+        200,
+      );
+      assert.equal(
+        (
+          await f.send("POST", `/api/library/${id}/delete`, {
+            resourceId: id + 1,
+          })
+        ).statusCode,
+        400,
+      );
+      assert.equal(
+        (await f.send("POST", `/api/library/${id}/delete`, { resourceId: id }))
+          .statusCode,
+        200,
+      );
+    }
+    f.store.run("UPDATE users SET role='admin' WHERE id=?", owner);
+    assert.equal((await upload()).json().state, 0);
+    assert.ok(finalStates.includes(-1));
+    assert.ok(finalStates.includes(0));
+    f.store.run(
+      "UPDATE media_uploads SET ready=0 WHERE resource_id=?",
+      sequence,
+    );
+    assert.equal(
+      (await f.send("POST", `/api/library/${sequence}/state`, { state: 0 }))
+        .statusCode,
+      409,
+    );
+  } finally {
+    await f.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("account removal protects self, requires confirmation and fails closed until native cleanup can finish", async () => {
+  const f = await fixture();
+  try {
+    const owner = f.store.get<{ id: string }>(
+      "SELECT id FROM users WHERE username='admin'",
+    )!.id;
+    assert.equal(
+      (
+        await f.send("POST", `/api/admin/users/${owner}/delete`, {
+          username: "admin",
+        })
+      ).statusCode,
+      400,
+    );
+    const invited = (
+      await f.send("POST", "/api/admin/users", {
+        username: "remove-fixture",
+        name: "Disposable",
+        role: "marketer",
+        libraryAccess: false,
+      })
+    ).json();
+    const id = invited.user.id;
+    assert.equal(
+      (
+        await f.send("POST", `/api/admin/users/${id}/delete`, {
+          username: "wrong",
+        })
+      ).statusCode,
+      400,
+    );
+    assert.equal(f.store.user(id)!.disabled, 0);
+    const t = await transfer(f, { password: "" });
+    f.store.run("UPDATE transfers SET owner=? WHERE id=?", id, t.id);
+    f.upstream.failDelete = true;
+    assert.equal(
+      (
+        await f.send("POST", `/api/admin/users/${id}/delete`, {
+          username: "remove-fixture",
+        })
+      ).statusCode,
+      500,
+    );
+    assert.equal(f.store.user(id)!.disabled, 1);
+    assert.equal(
+      (await f.send("GET", `/api/public/${t.id}`, undefined, "")).statusCode,
+      410,
+    );
+    assert.equal(
+      f.store.get("SELECT user_id FROM invitations WHERE user_id=?", id),
+      undefined,
+    );
+    f.upstream.failDelete = false;
+    assert.equal(
+      (
+        await f.send("POST", `/api/admin/users/${id}/delete`, {
+          username: "remove-fixture",
+        })
+      ).statusCode,
+      200,
+    );
+    assert.equal(f.store.user(id), undefined);
+    assert.equal(f.store.transfer(t.id), undefined);
+    assert.equal(f.store.get("PRAGMA foreign_key_check"), undefined);
+    assert.ok(
+      f.store.get(
+        "SELECT id FROM audit WHERE action='user.removed' AND subject=?",
+        id,
+      ),
+    );
+    assert.equal(
+      (
+        await f.send("POST", "/api/auth/invitation/read", {
+          token: invited.invitationUrl.split("#")[1],
+        })
+      ).statusCode,
+      410,
+    );
+  } finally {
+    await f.close();
+  }
+});
+
+test("removed managed usernames can be reinvited without reusing their disabled native identity", async () => {
+  const source = new ResourceSpace("http://127.0.0.1:1"),
+    nativeUsers: string[] = [];
+  source.call = async <T>(
+    _who: unknown,
+    fn: string,
+    args?: Record<string, string>,
+  ) => {
+    if (fn === "aia_staff_create") {
+      nativeUsers.push(args!.username);
+      return { user: args!.username, key: "a".repeat(64) } as T;
+    }
+    if (fn === "aia_staff_set_enabled") return { enabled: false } as T;
+    return true as T;
+  };
+  const f = await fixture(false, source);
+  f.config.rsProvisionIdentity = {
+    user: "synthetic-provisioning",
+    key: "synthetic",
+  };
+  try {
+    for (let i = 0; i < 2; i++) {
+      const response = await f.send("POST", "/api/admin/users", {
+        username: "repeat-managed-name",
+        name: "Disposable",
+        role: "reviewer",
+        libraryAccess: true,
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      assert.equal(
+        (
+          await f.send(
+            "POST",
+            `/api/admin/users/${response.json().user.id}/delete`,
+            { username: "repeat-managed-name" },
+          )
+        ).statusCode,
+        200,
+      );
+    }
+    assert.equal(nativeUsers.length, 2);
+    assert.notEqual(nativeUsers[0], nativeUsers[1]);
+    for (const name of nativeUsers)
+      assert.match(name, /^aia_[a-zA-Z0-9._-]{3,40}$/);
+  } finally {
+    await f.close();
+  }
+});
+
+test("only the administrator pending list can use the private review service identity", async () => {
+  const source = new ResourceSpace("http://127.0.0.1:1"),
+    calls: string[] = [];
+  source.search = async (who) => {
+    calls.push(who.user);
+    return { items: [], total: 0, page: 0 };
+  };
+  const f = await fixture(false, source);
+  try {
+    const owner = f.store.get<{ id: string }>(
+      "SELECT id FROM users WHERE username='admin'",
+    )!.id;
+    f.store.run(
+      "UPDATE users SET rs_credentials=? WHERE id=?",
+      new SecretBox(f.config.masterKey).seal({
+        user: "native-editor",
+        key: "synthetic",
+      }),
+      owner,
+    );
+    f.config.rsIdentity = { user: "private-review-service", key: "synthetic" };
+    assert.equal(
+      (await f.send("GET", "/api/library?state=-1")).statusCode,
+      200,
+    );
+    assert.equal((await f.send("GET", "/api/library")).statusCode, 200);
+    f.store.run("UPDATE users SET role='reviewer' WHERE id=?", owner);
+    assert.equal(
+      (await f.send("GET", "/api/library?state=-1")).statusCode,
+      403,
+    );
+    assert.deepEqual(calls, ["private-review-service", "native-editor"]);
+    f.store.run(
+      "UPDATE users SET role='admin',rs_credentials=NULL WHERE id=?",
+      owner,
+    );
+    assert.equal(
+      (await f.send("GET", "/api/library?state=-1")).statusCode,
+      403,
+    );
+    assert.equal(calls.length, 2);
+  } finally {
+    await f.close();
+  }
 });
 
 test("legacy review notes are omitted from app metadata without altering stored fields", async () => {

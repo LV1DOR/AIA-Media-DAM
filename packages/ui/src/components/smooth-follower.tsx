@@ -142,12 +142,18 @@ export default function SmoothFollower() {
   );
 }
 
-export function AnimationControls() {
+export function AnimationControls({
+  floating = false,
+}: {
+  floating?: boolean;
+}) {
   const reduced = useMotionPreference();
   return (
     <button
       type="button"
-      className="motion-preference"
+      className={
+        "motion-preference" + (floating ? " motion-preference-floating" : "")
+      }
       aria-label={reduced ? "Enable animations" : "Reduce animations"}
       aria-pressed={!reduced}
       onClick={() => setReducedMotion(!reduced)}

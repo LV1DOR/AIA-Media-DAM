@@ -51,8 +51,11 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import * as Dialog from "@radix-ui/react-dialog";
-import SmoothFollower from "./components/smooth-follower";
+import SmoothFollower, {
+  AnimationControls,
+} from "./components/smooth-follower";
 import { BulkTags } from "./components/tag-editor";
+import { PasswordRecovery } from "./components/password-recovery";
 import { FilesSidebar } from "./components/files/sidebar";
 import { FilesHeader } from "./components/files/header";
 import { SidebarProvider } from "./components/ui/sidebar";
@@ -68,6 +71,7 @@ const AssetViewer = React.lazy(() => import("./components/asset-viewer"));
 import {
   formatBytes,
   MAX_CHUNK,
+  isEditorialField,
   type Staff,
   type Asset,
   type Field,
@@ -111,7 +115,13 @@ const initial = (name: string) =>
     .join("")
     .toUpperCase();
 const stateLabel = (state: number) =>
-  state === 0 ? "In library" : state === 2 ? "Archived" : "Unavailable";
+  state === 0
+    ? "In library"
+    : state === 2
+      ? "Archived"
+      : state === -1
+        ? "Pending approval"
+        : "Unavailable";
 function Brand({
   product = "media",
   light = false,
@@ -244,6 +254,7 @@ function Login({
 }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
+    [recovering, setRecovering] = useState(false),
     [challenge, setChallenge] = useState<{ expiresAt: string } | null>(null);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -268,13 +279,22 @@ function Login({
   }
   return (
     <div className="login-screen centered-sign-in">
+      <AnimationControls floating />
       <SignInBackground />
       <main className="login-panel">
         <div className="login-form">
           <div className="login-card-brand">
             <Brand product={product} />
           </div>
-          {challenge ? (
+          {recovering ? (
+            <PasswordRecovery
+              onBack={() => {
+                setRecovering(false);
+                setChallenge(null);
+                setError("");
+              }}
+            />
+          ) : challenge ? (
             <MfaChallenge
               expiresAt={challenge.expiresAt}
               onBack={() => {
@@ -317,6 +337,14 @@ function Login({
                   )}
                   Sign in
                 </button>
+                <button
+                  className="text-button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setRecovering(true)}
+                >
+                  Forgot password?
+                </button>
               </form>
             </>
           )}
@@ -325,7 +353,8 @@ function Login({
             <span>
               Staff access only.
               <br />
-              Contact your AIA administrator for an account or password reset.
+              Contact your AIA administrator for account or authenticator
+              recovery.
             </span>
           </div>
         </div>
@@ -435,6 +464,14 @@ export function Workspace({ product }: { product: Product }) {
     [assets, setAssets] = useState<Asset[]>([]),
     [total, setTotal] = useState(0),
     [selected, setSelected] = useState<Set<number>>(new Set()),
+    [selectingAll, setSelectingAll] = useState(false),
+    [bulkAction, setBulkAction] = useState<
+      "archive" | "restore" | "delete" | null
+    >(null),
+    [deleteCollection, setDeleteCollection] = useState<{
+      ref: number;
+      name: string;
+    } | null>(null),
     [collections, setCollections] = useState<any[]>([]),
     [transfers, setTransfers] = useState<Transfer[]>([]),
     [busy, setBusy] = useState(false),
@@ -470,6 +507,7 @@ export function Workspace({ product }: { product: Product }) {
     selectionAnchor = useRef<number | null>(null),
     requestEpoch = useRef(0),
     libraryRequest = useRef<AbortController | null>(null),
+    selectionRequest = useRef<AbortController | null>(null),
     selectedRef = useRef(selected);
   selectedRef.current = selected;
   const displayAssets = useMemo(
@@ -523,7 +561,7 @@ export function Workspace({ product }: { product: Product }) {
     setBusy(true);
     setError("");
     try {
-      if (section === "library") {
+      if (["library", "pending", "archive"].includes(section)) {
         if (query.length > 200)
           throw new Error(
             "Search and filters together must be 200 characters or fewer.",
@@ -538,7 +576,12 @@ export function Workspace({ product }: { product: Product }) {
             new URLSearchParams({
               search: query,
               page: "0",
-              state: "0",
+              state:
+                section === "pending"
+                  ? "-1"
+                  : section === "archive"
+                    ? "2"
+                    : "0",
               kind,
             }),
           { signal: controller.signal },
@@ -582,7 +625,7 @@ export function Workspace({ product }: { product: Product }) {
     setShareAssets(null);
     setDetail(null);
     setViewerId(null);
-  }, [user?.id]);
+  }, [user?.id, section]);
   useEffect(() => {
     if (!collectionDialog) {
       setCollectionTarget(null);
@@ -606,11 +649,46 @@ export function Workspace({ product }: { product: Product }) {
     return () => clearInterval(t);
   }, [section, user, loadData]);
   useEffect(() => {
+    selectionRequest.current?.abort();
+    setSelectingAll(false);
     setSelected(new Set());
     selectionAnchor.current = null;
-  }, [kind, query, section]);
+    return () => selectionRequest.current?.abort();
+  }, [kind, query, section, user?.id]);
+  async function selectAll() {
+    if (selected.size === total && total > 0) {
+      setSelected(new Set());
+      return;
+    }
+    const controller = new AbortController();
+    selectionRequest.current?.abort();
+    selectionRequest.current = controller;
+    setSelectingAll(true);
+    try {
+      const all = new Map<number, Asset>();
+      const data = await api(
+        "/library/selection?" +
+          new URLSearchParams({
+            search: query,
+            kind,
+            state:
+              section === "pending" ? "-1" : section === "archive" ? "2" : "0",
+          }),
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      for (const asset of data.items) all.set(asset.id, asset);
+      for (const [id, asset] of all) assetPool.current.set(id, asset);
+      setSelected(new Set(all.keys()));
+      setTotal(all.size);
+    } catch (error) {
+      if (!controller.signal.aborted) setToast((error as Error).message);
+    } finally {
+      if (selectionRequest.current === controller) setSelectingAll(false);
+    }
+  }
   useEffect(() => {
-    if (!selected.size) return;
+    if (!selected.size && !selectingAll) return;
     const exit = (event: KeyboardEvent) => {
       if (
         event.key !== "Escape" ||
@@ -621,13 +699,17 @@ export function Workspace({ product }: { product: Product }) {
       )
         return;
       setSelected(new Set());
+      selectionRequest.current?.abort();
+      setSelectingAll(false);
       selectionAnchor.current = null;
     };
     document.addEventListener("keydown", exit);
     return () => document.removeEventListener("keydown", exit);
-  }, [selected.size]);
+  }, [selected.size, selectingAll]);
   const choose = useCallback(
     (id: number, range = false) => {
+      selectionRequest.current?.abort();
+      setSelectingAll(false);
       setSelected((old) => {
         const next = nextSelection(
           old,
@@ -760,6 +842,7 @@ export function Workspace({ product }: { product: Product }) {
   if (needsMfa)
     return (
       <div className="enrollment-page">
+        <AnimationControls floating />
         <Brand product={product} />
         <MfaSetup required onDone={refreshUser} />
         <button
@@ -773,7 +856,9 @@ export function Workspace({ product }: { product: Product }) {
         </button>
       </div>
     );
-  const library = section === "library";
+  const library = ["library", "pending", "archive"].includes(section);
+  const libraryState =
+    section === "pending" ? -1 : section === "archive" ? 2 : 0;
   const selectedAssets = [...selected]
     .map((id) => assetPool.current.get(id))
     .filter((a): a is Asset => !!a);
@@ -810,8 +895,6 @@ export function Workspace({ product }: { product: Product }) {
           }
         }}
         onSettings={() => setSettings(true)}
-        mediaUrl={origins.mediaUrl}
-        transferUrl={origins.transferUrl}
       />
       <div
         className={
@@ -861,18 +944,26 @@ export function Workspace({ product }: { product: Product }) {
           <div className="media-title">
             <div>
               <h1>
-                {section === "library"
-                  ? "Media library"
-                  : section === "collections"
-                    ? "Collections"
-                    : "Transfers"}
+                {section === "pending"
+                  ? "Pending approval"
+                  : section === "archive"
+                    ? "Archive"
+                    : section === "library"
+                      ? "Media library"
+                      : section === "collections"
+                        ? "Collections"
+                        : "Transfers"}
               </h1>
               <p>
-                {section === "library"
-                  ? "Your photography and films, in one place."
-                  : section === "collections"
-                    ? "Curated selections for every project and event."
-                    : "Send files securely and share media with external partners, teams and agencies."}
+                {section === "pending"
+                  ? "Review submitted media before publishing it to the library."
+                  : section === "archive"
+                    ? "Browse archived media, restore it or permanently delete it."
+                    : section === "library"
+                      ? "Your photography and films, in one place."
+                      : section === "collections"
+                        ? "Curated selections for every project and event."
+                        : "Send files securely and share media with external partners, teams and agencies."}
               </p>
             </div>
           </div>
@@ -990,29 +1081,19 @@ export function Workspace({ product }: { product: Product }) {
                 </span>
                 <button
                   className="text-button"
-                  onClick={() =>
-                    setSelected((current) => {
-                      const next = new Set(current);
-                      const all = displayAssets.every((a) => next.has(a.id));
-                      for (const a of displayAssets) {
-                        if (all) next.delete(a.id);
-                        else next.add(a.id);
-                      }
-                      if (next.size > 100) {
-                        setToast("Select up to 100 assets per action.");
-                        return current;
-                      }
-                      return next;
-                    })
+                  disabled={
+                    selectingAll || busy || !total || !user.libraryAccess
                   }
+                  onClick={() => void selectAll()}
                 >
-                  {displayAssets.length &&
-                  displayAssets.every((a) => selected.has(a.id))
-                    ? "Deselect visible"
-                    : `Select visible (${displayAssets.length})`}
+                  {selectingAll
+                    ? "Selecting all…"
+                    : selected.size === total && total > 0
+                      ? "Deselect all"
+                      : "Select all"}
                 </button>
               </div>
-              {selected.size > 0 && (
+              {selected.size > 0 && !selectingAll && (
                 <div className="selection-bar">
                   <button
                     className="button selection-done"
@@ -1027,6 +1108,28 @@ export function Workspace({ product }: { product: Product }) {
                   {user.role !== "marketer" && (
                     <button
                       className="button small light"
+                      onClick={() =>
+                        setBulkAction(
+                          libraryState === 2 ? "restore" : "archive",
+                        )
+                      }
+                    >
+                      {libraryState === 2
+                        ? "Restore selected"
+                        : "Archive selected"}
+                    </button>
+                  )}
+                  {user.role === "admin" && libraryState === 2 && (
+                    <button
+                      className="button small danger"
+                      onClick={() => setBulkAction("delete")}
+                    >
+                      <Trash2 size={16} /> Delete selected permanently
+                    </button>
+                  )}
+                  {user.role !== "marketer" && (
+                    <button
+                      className="button small light"
                       onClick={() => setBulkTags(true)}
                     >
                       <Tags size={16} /> Edit tags
@@ -1034,6 +1137,12 @@ export function Workspace({ product }: { product: Product }) {
                   )}
                   <button
                     className="button small light"
+                    disabled={selected.size > 100}
+                    title={
+                      selected.size > 100
+                        ? "Download up to 100 originals at a time"
+                        : undefined
+                    }
                     onClick={() => {
                       for (const a of selectedAssets)
                         window.open(
@@ -1058,6 +1167,12 @@ export function Workspace({ product }: { product: Product }) {
                   )}
                   <button
                     className="button small light"
+                    disabled={libraryState !== 0 || selected.size > 100}
+                    title={
+                      selected.size > 100
+                        ? "Share up to 100 assets at a time"
+                        : undefined
+                    }
                     onClick={() => setShareAssets(selectedAssets)}
                   >
                     <Send size={16} />
@@ -1065,6 +1180,12 @@ export function Workspace({ product }: { product: Product }) {
                   </button>
                   <button
                     className="button small light"
+                    disabled={selected.size > 100}
+                    title={
+                      selected.size > 100
+                        ? "Add up to 100 assets at a time"
+                        : undefined
+                    }
                     onClick={() => setCollectionDialog(true)}
                   >
                     <FolderPlus size={16} />
@@ -1073,6 +1194,7 @@ export function Workspace({ product }: { product: Product }) {
                   {/^!collection\d+$/.test(query) && (
                     <button
                       className="button small light"
+                      disabled={selected.size > 100}
                       onClick={() =>
                         void removeCollectionMembers(Number(query.slice(11)))
                       }
@@ -1109,12 +1231,20 @@ export function Workspace({ product }: { product: Product }) {
                   <h3>
                     {query
                       ? "No matching media"
-                      : "A fresh perspective starts here"}
+                      : libraryState === -1
+                        ? "No media awaiting approval"
+                        : libraryState === 2
+                          ? "The archive is empty"
+                          : "A fresh perspective starts here"}
                   </h3>
                   <p>
                     {query
                       ? "Try a different search or clear your filters."
-                      : "Upload your first photos and films to the library."}
+                      : libraryState === -1
+                        ? "New submissions will appear here for administrator review."
+                        : libraryState === 2
+                          ? "Archived media will appear here."
+                          : "Upload your first photos and films to the library."}
                   </p>
                   {query && (
                     <button
@@ -1137,6 +1267,7 @@ export function Workspace({ product }: { product: Product }) {
                   total={total}
                   query={query}
                   kind={kind}
+                  state={libraryState}
                   sort={sort}
                   onVisibleAssets={receiveVisibleAssets}
                   mode={viewMode}
@@ -1216,6 +1347,12 @@ export function Workspace({ product }: { product: Product }) {
                           >
                             Share collection
                           </button>
+                          <button
+                            className="text-button"
+                            onClick={() => setDeleteCollection(c)}
+                          >
+                            Delete collection
+                          </button>
                         </div>
                       </article>
                     ))}
@@ -1271,6 +1408,28 @@ export function Workspace({ product }: { product: Product }) {
           onSaved={() => void loadData()}
         />
       )}
+      {bulkAction && (
+        <BulkLifecycle
+          assets={selectedAssets}
+          action={bulkAction}
+          onClose={() => setBulkAction(null)}
+          onChanged={(remaining) => {
+            setSelected(new Set(remaining));
+            void loadData();
+          }}
+        />
+      )}
+      {deleteCollection && (
+        <DeleteCollection
+          collection={deleteCollection}
+          onClose={() => setDeleteCollection(null)}
+          onDeleted={() => {
+            setDeleteCollection(null);
+            setToast("Collection deleted. Its media remains in the library.");
+            void loadData();
+          }}
+        />
+      )}
       {viewerId !== null && (
         <Suspense
           fallback={
@@ -1322,6 +1481,7 @@ export function Workspace({ product }: { product: Product }) {
       {uploadOpen && (
         <UploadDialog
           library={product === "media" && section !== "transfers"}
+          approvalRequired={user.role !== "admin"}
           resume={resume}
           onClose={() => {
             setUploadOpen(false);
@@ -1339,7 +1499,11 @@ export function Workspace({ product }: { product: Product }) {
             setSection("library");
 
             void loadData();
-            setToast("Media added to the library");
+            setToast(
+              user.role === "admin"
+                ? "Media added to the library"
+                : "Media submitted for administrator approval",
+            );
           }}
         />
       )}
@@ -1451,6 +1615,201 @@ export function Workspace({ product }: { product: Product }) {
   );
 }
 
+function BulkLifecycle({
+  assets,
+  action,
+  onClose,
+  onChanged,
+}: {
+  assets: Asset[];
+  action: "archive" | "restore" | "delete";
+  onClose: () => void;
+  onChanged: (remaining: number[]) => void;
+}) {
+  // Capture the reviewed selection; refreshing the gallery cannot change targets.
+  const [targets] = useState(() => assets.map((a) => a.id));
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const [progress, setProgress] = useState(0),
+    [confirmation, setConfirmation] = useState("");
+  const [remaining, setRemaining] = useState<number[] | null>(null);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setProgress(0);
+    const ids = remaining ?? targets,
+      pending = new Set(ids);
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      const batch = ids.slice(offset, offset + 100);
+      try {
+        const result = await post("/library/bulk-lifecycle", {
+          resourceIds: batch,
+          action,
+          confirmation,
+        });
+        for (const id of result.updated) pending.delete(id);
+        setProgress(offset + batch.length);
+      } catch (error) {
+        setError((error as Error).message);
+        break;
+      }
+    }
+    const failed = [...pending];
+    setRemaining(failed);
+    setBusy(false);
+    onChanged(failed);
+    if (!failed.length) onClose();
+  }
+  const label =
+    action === "delete"
+      ? "Permanently delete"
+      : action === "archive"
+        ? "Archive"
+        : "Restore";
+  return (
+    <Modal
+      title={label + " selected media"}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+    >
+      <form className="dialog-form" onSubmit={save}>
+        <p>
+          {label} {remaining?.length ?? targets.length} selected assets?
+        </p>
+        {action === "delete" ? (
+          <>
+            <p>
+              This permanently removes the originals, previews and collection
+              memberships. It cannot be undone.
+            </p>
+            <label>
+              Type DELETE to confirm
+              <input
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+                autoComplete="off"
+                required
+              />
+            </label>
+          </>
+        ) : (
+          <p>
+            {action === "archive"
+              ? "Media will move to Archive and can be restored. Existing share links will stop delivering it."
+              : "Media will return to the library. Pending submissions still require administrator approval."}
+          </p>
+        )}
+        <ErrorText error={error} />
+        {busy && (
+          <p role="status">
+            Processed {progress} of {(remaining ?? targets).length} assets…
+          </p>
+        )}
+        {remaining && remaining.length > 0 && (
+          <p role="alert">
+            {remaining.length} assets were not changed. Completed changes remain
+            saved. Retry only these assets.
+          </p>
+        )}
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Close
+          </button>
+          <button
+            className={"button " + (action === "delete" ? "danger" : "primary")}
+            disabled={
+              busy || (action === "delete" && confirmation !== "DELETE")
+            }
+          >
+            {busy
+              ? "Applying…"
+              : remaining
+                ? "Retry remaining assets"
+                : label + " selected assets"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function DeleteCollection({
+  collection,
+  onClose,
+  onDeleted,
+}: {
+  collection: { ref: number; name: string };
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const [name, setName] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  return (
+    <Modal
+      title="Delete collection"
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+    >
+      <form
+        className="dialog-form"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setBusy(true);
+          setError("");
+          try {
+            await post("/collections/" + collection.ref + "/delete", { name });
+            onDeleted();
+          } catch (error) {
+            setError((error as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <p>
+          Delete “{collection.name}”? All images and videos remain in the
+          library.
+        </p>
+        <label>
+          Type the collection name to confirm
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            autoComplete="off"
+          />
+        </label>
+        <ErrorText error={error} />
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          <button
+            className="button danger"
+            disabled={busy || name !== collection.name}
+          >
+            Confirm collection deletion
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 function BulkMetadata({
   assets,
   onClose,
@@ -1469,7 +1828,7 @@ function BulkMetadata({
   useEffect(() => {
     if (assets.length)
       void api("/library/" + assets[0].id)
-        .then((d) => setFields(d.fields))
+        .then((d) => setFields(d.fields.filter(isEditorialField)))
         .catch((e) => setError(e.message));
   }, [assets]);
   async function save(e: FormEvent) {
@@ -1478,10 +1837,18 @@ function BulkMetadata({
     setError("");
     setMessage("");
     try {
-      const result = await post("/library/bulk-metadata", {
-        resourceIds: assets.map((a) => a.id),
-        fields: [{ id: Number(field), value }],
-      });
+      const result: { updated: number[]; failed: number[] } = {
+        updated: [],
+        failed: [],
+      };
+      for (let offset = 0; offset < assets.length; offset += 100) {
+        const batch = await post("/library/bulk-metadata", {
+          resourceIds: assets.slice(offset, offset + 100).map((a) => a.id),
+          fields: [{ id: Number(field), value }],
+        });
+        result.updated.push(...batch.updated);
+        result.failed.push(...batch.failed);
+      }
       setMessage(result.updated.length + " assets updated.");
       if (result.failed.length)
         setError(
@@ -1569,6 +1936,7 @@ function AssetDetail({
       collectionsAvailable?: boolean;
     } | null>(null),
     [previewFailed, setPreviewFailed] = useState(false),
+    [deleteOpen, setDeleteOpen] = useState(false),
     [editing, setEditing] = useState(false),
     [values, setValues] = useState<Record<number, string>>({}),
     [fieldOptions, setFieldOptions] = useState<
@@ -1579,6 +1947,7 @@ function AssetDetail({
   const loadDetail = useCallback(async () => {
     try {
       const detail = await api("/library/" + id);
+      detail.fields = detail.fields.filter(isEditorialField);
       setData(detail);
       setValues(
         Object.fromEntries(detail.fields.map((f: Field) => [f.id, f.value])),
@@ -1810,6 +2179,15 @@ function AssetDetail({
             {user.role !== "marketer" && (
               <div className="asset-lifecycle">
                 <span>ASSET LIFECYCLE</span>
+                {data.asset.state === -1 && user.role === "admin" && (
+                  <button
+                    className="button small primary"
+                    disabled={busy}
+                    onClick={() => updateState(0)}
+                  >
+                    Approve and publish
+                  </button>
+                )}
                 {data.asset.state === 2 && (
                   <button
                     className="button small primary"
@@ -1827,6 +2205,61 @@ function AssetDetail({
                   >
                     Archive
                   </button>
+                )}
+                {data.asset.state === 2 && user.role === "admin" && (
+                  <button
+                    className="button small secondary"
+                    disabled={busy}
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    Delete permanently
+                  </button>
+                )}
+                {deleteOpen && data.asset.state === 2 && (
+                  <form
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      const form = new FormData(event.currentTarget);
+                      setBusy(true);
+                      setError("");
+                      try {
+                        await post("/library/" + id + "/delete", {
+                          resourceId: Number(form.get("resourceId")),
+                        });
+                        onChanged();
+                        onClose();
+                      } catch (error) {
+                        setError((error as Error).message);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    <p>
+                      This permanently removes the original, previews and
+                      collection memberships. It cannot be undone.
+                    </p>
+                    <label>
+                      Type asset number {id} to confirm
+                      <input
+                        name="resourceId"
+                        inputMode="numeric"
+                        required
+                        pattern={String(id)}
+                        autoComplete="off"
+                      />
+                    </label>
+                    <button
+                      className="button secondary"
+                      type="button"
+                      onClick={() => setDeleteOpen(false)}
+                    >
+                      Cancel deletion
+                    </button>
+                    <button className="button primary" disabled={busy}>
+                      Confirm permanent deletion
+                    </button>
+                  </form>
                 )}
               </div>
             )}
@@ -2091,6 +2524,7 @@ function ShareDialog({
 function UploadDialog({
   inline = false,
   library,
+  approvalRequired = false,
   resume,
   onClose,
   onCreated,
@@ -2098,6 +2532,7 @@ function UploadDialog({
 }: {
   inline?: boolean;
   library: boolean;
+  approvalRequired?: boolean;
   resume: Transfer | null;
   onClose: () => void;
   onCreated: (t: Transfer) => void;
@@ -2273,7 +2708,7 @@ function UploadDialog({
         setPaused(true);
         setError(
           library
-            ? "Library upload cancelled. Completed files are already in the library; remove them from the selection before retrying."
+            ? "Library upload cancelled. Completed files have already been submitted; remove them from the selection before retrying."
             : "Upload paused. Keep these files selected and choose Resume upload.",
         );
       } else setError((e as Error).message);
@@ -2406,7 +2841,9 @@ function UploadDialog({
         {library && (
           <p className="helper">
             <ShieldCheck size={16} />
-            Completed uploads are added directly to the library.
+            {approvalRequired
+              ? "Completed uploads await administrator approval before appearing in the library."
+              : "Completed uploads are added directly to the library."}
           </p>
         )}
         <ErrorText error={error} />
@@ -2659,6 +3096,9 @@ function SettingsDialog({
     [message, setMessage] = useState(""),
     [adding, setAdding] = useState(false),
     [resetTarget, setResetTarget] = useState<Staff | null>(null),
+    [mfaResetTarget, setMfaResetTarget] = useState<Staff | null>(null),
+    [mfaResetUsername, setMfaResetUsername] = useState(""),
+    [removeTarget, setRemoveTarget] = useState<Staff | null>(null),
     [busy, setBusy] = useState(false),
     [status, setStatus] = useState<any>(null);
   const reloadUsers = useCallback(async () => {
@@ -2755,6 +3195,17 @@ function SettingsDialog({
                 }}
               />
             )}
+            {user.role === "admin" && user.mfaEnabled && (
+              <button
+                className="button secondary"
+                onClick={() => {
+                  setMfaResetTarget(user);
+                  setMfaResetUsername("");
+                }}
+              >
+                Reset my MFA
+              </button>
+            )}
             <details className="settings-section">
               <summary>Change your password</summary>
               <form className="dialog-form" onSubmit={changePassword}>
@@ -2844,6 +3295,52 @@ function SettingsDialog({
                 </div>
               </form>
             )}
+            {removeTarget && (
+              <form
+                className="dialog-form"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  setBusy(true);
+                  setError("");
+                  setMessage("");
+                  try {
+                    await post("/admin/users/" + removeTarget.id + "/delete", {
+                      username: form.get("username"),
+                    });
+                    setRemoveTarget(null);
+                    setMessage("Account removed");
+                  } catch (error) {
+                    setError((error as Error).message);
+                  } finally {
+                    setBusy(false);
+                    await reloadUsers();
+                  }
+                }}
+              >
+                <h3>Remove {removeTarget.name}?</h3>
+                <p>
+                  This ends access, revokes their transfer links and removes
+                  their account, invitations and profile photo. Library media is
+                  preserved. This cannot be undone.
+                </p>
+                <label>
+                  Type username {removeTarget.username} to confirm
+                  <input name="username" required autoComplete="off" />
+                </label>
+                <button
+                  className="button secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setRemoveTarget(null)}
+                >
+                  Cancel removal
+                </button>
+                <button className="button primary" disabled={busy}>
+                  Confirm account removal
+                </button>
+              </form>
+            )}
             <div className="staff-list">
               {users.map((u) => (
                 <div className="staff-row" key={u.id}>
@@ -2865,6 +3362,19 @@ function SettingsDialog({
                         ? "Invitation pending"
                         : "Active"}
                   </span>
+                  {!u.invitationPending && !u.disabled && (
+                    <button
+                      className="text-button"
+                      disabled={busy}
+                      onClick={() => {
+                        setMfaResetTarget(u);
+                        setMfaResetUsername("");
+                        setError("");
+                      }}
+                    >
+                      Reset MFA
+                    </button>
+                  )}
                   {u.invitationPending && !u.disabled && (
                     <button
                       className="text-button"
@@ -2910,6 +3420,17 @@ function SettingsDialog({
                       >
                         {u.disabled ? "Enable" : "Disable"}
                       </button>
+                      <button
+                        className="text-button"
+                        disabled={busy}
+                        onClick={() => {
+                          setRemoveTarget(u);
+                          setResetTarget(null);
+                          setError("");
+                        }}
+                      >
+                        Remove account
+                      </button>
                     </>
                   )}
                 </div>
@@ -2920,6 +3441,68 @@ function SettingsDialog({
               transfer links. Library permissions are assigned per account.
             </p>
           </>
+        )}
+        {mfaResetTarget && (
+          <form
+            className="dialog-form"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              setBusy(true);
+              setError("");
+              setMessage("");
+              try {
+                await post("/admin/users/" + mfaResetTarget.id + "/reset-mfa", {
+                  username: mfaResetUsername,
+                });
+                const self = mfaResetTarget.id === user.id;
+                setMfaResetTarget(null);
+                setMfaResetUsername("");
+                setMessage(
+                  "Old authenticator removed. Sessions and remembered devices revoked. Fresh MFA enrollment is required at next sign-in.",
+                );
+                if (self) {
+                  onClose();
+                  onUpdated();
+                } else await reloadUsers();
+              } catch (error) {
+                setError((error as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <h3>Reset MFA for {mfaResetTarget.name}?</h3>
+            <p>
+              This deletes their old authenticator setup, signs out their
+              sessions and forgets remembered devices. They must register a new
+              authenticator at next sign-in.
+            </p>
+            <label>
+              Type username {mfaResetTarget.username} to confirm MFA reset
+              <input
+                value={mfaResetUsername}
+                onChange={(e) => setMfaResetUsername(e.target.value)}
+                required
+                autoComplete="off"
+              />
+            </label>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy}
+                onClick={() => setMfaResetTarget(null)}
+              >
+                Cancel MFA reset
+              </button>
+              <button
+                className="button danger"
+                disabled={busy || mfaResetUsername !== mfaResetTarget.username}
+              >
+                Confirm MFA reset
+              </button>
+            </div>
+          </form>
         )}
         {tab === "audit" && (
           <div className="activity-list">

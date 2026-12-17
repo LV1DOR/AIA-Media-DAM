@@ -1,0 +1,298 @@
+{
+  "date": "2026-11-14",
+  "scope": "Owner-authorized internal NAS deployment and synthetic acceptance, no public Internet delivery",
+  "applicationRelease": "lan-20261114-8dbfafd0",
+  "sourceSha256": "8dbfafd0e2d6f583c62a5ac38e7d941eff9e2a77f27ac9a002525f4f1a5c07fb",
+  "preTaskRollbackRelease": "lan-20261109-e3791678",
+  "applicationPromotion": {
+    "deployed": true,
+    "release": "lan-20261114-8dbfafd0",
+    "sourceSha256": "8dbfafd0e2d6f583c62a5ac38e7d941eff9e2a77f27ac9a002525f4f1a5c07fb",
+    "rollbackRelease": "lan-20261114-e9e94a78",
+    "registrySchemaBefore": 6,
+    "registrySchema": 6,
+    "accountsPreserved": 5,
+    "existingAccountDataUnchanged": true,
+    "validSessionsPreserved": true,
+    "staffSecurityRecordsUnchanged": true,
+    "privateRuntimeConfigUnchanged": true,
+    "protectedEnginesUnchanged": true,
+    "permanentFilesUnchanged": true,
+    "permanentFilesChecked": 160,
+    "encryptedRegistryCheckpointSha256": "342c89f8d8e93d16c129f83999a91aef24d1a8358fc52dd5fcb5066a18db8323",
+    "containers": [
+      {
+        "name": "aia-media-api",
+        "imageId": "sha256:453d9b10f81a3d5516766ae72406ff6898cb7b1f365d4ee122d7d588288eac48",
+        "health": "healthy"
+      },
+      {
+        "name": "aia-media-web",
+        "imageId": "sha256:00ebf6b17d653b98c101eeca45571930f5404ac9b32f6eff5b2d184c9a3396c9",
+        "health": "healthy"
+      },
+      {
+        "name": "aia-transfer-web",
+        "imageId": "sha256:634b0a1f5e6f0c035090041d61eb33c0fd0201d54b8e6b8bc3eac0b2458b0381",
+        "health": "healthy"
+      }
+    ]
+  },
+  "activeProxy": {
+    "sha256": "e99d33f5eaa70060c8697a61f56801390d33800c3fe042a2ff588fc8b8ef238e",
+    "onlineRegistryIntegrity": "ok",
+    "proxySha256": "21cf7f53ddd4cd086ad8a2ac88421fefdef3a916dfedb5db3323494c0963004b",
+    "compatibilitySha256": "d84a5c4f90b459e6e657e59459f8400fd4f37629abb40e4f606e7ccc95bc97c6"
+  },
+  "nativeAcceptance": {
+    "scope": "Deployed NAS proxy/API and native engines, synthetic payloads",
+    "startedAt": "2026-11-14T17:52:19.134Z",
+    "passed": true,
+    "passwordMfaAndCookieFlags": true,
+    "nativeBrowseAndPreview": true,
+    "nativeLibraryUploadDownloadAndRange": true,
+    "invitationMfaSingleUseAndPermissions": true,
+    "confirmedResumeOffset": 33554432,
+    "uploadMiBPerSecond": 59.73,
+    "nativeLibraryShareAndIndependentRevocation": true,
+    "syntheticExpiredRecordEnforced": true,
+    "largeTransfer": {
+      "bytes": 134217728,
+      "chunkBytes": 16777216,
+      "exactSha256": "66cf4749b5161b71f5b40e6f7483ac3ca0efbabac4563f5248e48e093e3cef64",
+      "passwordEnforced": true,
+      "resumeVerified": true,
+      "rangeVerified": true,
+      "zipStreamVerified": true,
+      "cachedLinkDeniedAfterRevoke": true
+    },
+    "finishedAt": "2026-11-14T17:52:33.874Z"
+  },
+  "browserWorkspaces": {
+    "scope": "Actual NAS Chromium UI with disposable local staff identity",
+    "certificateVerification": "Independent CA-verified Node HTTPS checks, isolated Chromium certificate exception",
+    "origins": [
+      {
+        "hostname": "media.aia.test",
+        "passwordAndMfaThroughUi": true,
+        "heading": "Media library",
+        "pageErrors": 0
+      },
+      {
+        "hostname": "transfer.aia.test",
+        "passwordAndMfaThroughUi": true,
+        "heading": "Transfers",
+        "pageErrors": 0
+      }
+    ],
+    "passed": true
+  },
+  "browserRecipient": {
+    "scope": "Real Chromium staff login, native temporary upload, anonymous recipient UI and actual browser download",
+    "passed": true,
+    "anonymousReceiverAndExactBrowserDownload": true,
+    "revokedReceiverUiDenied": true
+  },
+  "https": {
+    "checkedAt": "2026-11-14T17:57:01.015Z",
+    "certificateValidation": true,
+    "publicDnsChanged": false,
+    "origins": [
+      {
+        "hostname": "media.aia.test",
+        "status": 200,
+        "staticAssetsChecked": 14
+      },
+      {
+        "hostname": "transfer.aia.test",
+        "status": 200,
+        "staticAssetsChecked": 14
+      },
+      {
+        "hostname": "192.168.250.80",
+        "status": 200,
+        "staticAssetsChecked": 14
+      }
+    ],
+    "passed": true,
+    "unknownHostsAndSniMismatchDenied": true,
+    "legacyIpRoutesWorking": true
+  },
+  "forwardedHeaderDenial": {
+    "varyingSpoofedForwardedAddresses": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      429
+    ],
+    "passed": true
+  },
+  "portProbes": {
+    "checkedAt": "2026-11-14T17:54:17.218Z",
+    "results": [
+      {
+        "port": 3100,
+        "status": "ECONNREFUSED"
+      },
+      {
+        "port": 3101,
+        "status": "ECONNREFUSED"
+      },
+      {
+        "port": 4100,
+        "status": "ECONNREFUSED"
+      },
+      {
+        "port": 53842,
+        "status": "ECONNREFUSED"
+      },
+      {
+        "port": 3306,
+        "status": "ECONNREFUSED"
+      },
+      {
+        "port": 2019,
+        "status": "ECONNREFUSED"
+      },
+      {
+        "port": 8088,
+        "status": "ECONNREFUSED"
+      }
+    ],
+    "passed": true
+  },
+  "preservation": {
+    "release": "lan-20261114-8dbfafd0",
+    "accounts": 5,
+    "existingIdentityTablesUnchanged": true,
+    "existingValidSessionsPreserved": true,
+    "appEnvironmentUnchanged": true,
+    "originalFilesChecked": 148,
+    "originalFilesUnchanged": true,
+    "unexpectedPermanentFiles": 0,
+    "sourceEngineIdentitiesAndStartTimesUnchanged": true,
+    "schema": 6,
+    "fixtureAccountsRemaining": 0,
+    "containers": [
+      {
+        "name": "/aia-media-api",
+        "health": "healthy",
+        "restart": "unless-stopped",
+        "ports": {},
+        "networks": [
+          "aia-media_edge",
+          "aia-media_private",
+          "resourcespace_frontend"
+        ]
+      },
+      {
+        "name": "/aia-media-web",
+        "health": "healthy",
+        "restart": "unless-stopped",
+        "ports": {},
+        "networks": [
+          "aia-media_edge"
+        ]
+      },
+      {
+        "name": "/aia-transfer-web",
+        "health": "healthy",
+        "restart": "unless-stopped",
+        "ports": {},
+        "networks": [
+          "aia-media_edge"
+        ]
+      },
+      {
+        "name": "/aia-media-gateway",
+        "health": "running",
+        "restart": "unless-stopped",
+        "ports": {
+          "8443/tcp": [
+            {
+              "HostIp": "192.168.250.80",
+              "HostPort": "8443"
+            }
+          ],
+          "8444/tcp": [
+            {
+              "HostIp": "192.168.250.80",
+              "HostPort": "8444"
+            }
+          ]
+        },
+        "networks": [
+          "aia-media_edge"
+        ]
+      },
+      {
+        "name": "/aia-media-gokapi",
+        "health": "healthy",
+        "restart": "unless-stopped",
+        "ports": {},
+        "networks": [
+          "aia-media_private"
+        ]
+      },
+      {
+        "name": "/resourcespace",
+        "health": "healthy",
+        "restart": "unless-stopped",
+        "ports": {
+          "80/tcp": [
+            {
+              "HostIp": "127.0.0.1",
+              "HostPort": "8088"
+            }
+          ]
+        },
+        "networks": [
+          "resourcespace_backend",
+          "resourcespace_frontend"
+        ]
+      },
+      {
+        "name": "/resourcespace-db",
+        "health": "healthy",
+        "restart": "unless-stopped",
+        "ports": {},
+        "networks": [
+          "resourcespace_backend"
+        ]
+      }
+    ]
+  },
+  "backupValidation": {
+    "authenticatedDecryption": true,
+    "registryIntegrity": "ok",
+    "accounts": 5,
+    "proxyAndRecoveryConfigurationPresent": true,
+    "caddyDataPresent": true
+  },
+  "performance": {
+    "scope": "NAS-local warm health requests, current routing paths",
+    "legacyMedianMs": 2.04,
+    "hostnameMedianMs": 1.85
+  },
+  "automatedGates": {
+    "apiModelTests": 51,
+    "failures": 0,
+    "typecheck": true,
+    "optimizedNasBuilds": true,
+    "formatCheck": true,
+    "secretScan": true,
+    "productionDependencyAuditVulnerabilities": 0
+  },
+  "publicDomainConfigured": false,
+  "cloudflareConfigured": false,
+  "publicFirewallChanged": false,
+  "humanAcceptanceClaimed": false,
+  "cloudflareLimitations": [
+    "Library upload is a single multipart request with a 20 GiB application limit",
+    "Synchronous finalization can exceed the Cloudflare read timeout. Historical 10 GiB NAS finalization took 188.076 seconds."
+  ],
+  "rollbackExecuted": false
+}

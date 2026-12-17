@@ -7,6 +7,31 @@ function api_aia_transfer_capabilities(): array
         'postMax' => ini_get('post_max_size'), 'sourceShareApi' => true];
 }
 
+/** Called only by the administrator-only AIA endpoint. Native edit/delete,
+ * lock, read-only-file and transcoding checks still apply. No private DB writes. */
+function api_aia_media_delete_archived(int $resource): array
+{
+    global $resource_deletion_state;
+    $data = get_resource_data($resource);
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || is_anonymous_user()
+        || !$data || (int) $data['archive'] !== 2 || checkperm('D')
+        || !get_edit_access($resource, 2, $data)) {
+        return aia_transfer_error('An editable archived resource is required');
+    }
+    // ResourceSpace normally stages deletion in state 3. For this explicit
+    // permanent action the existing archive is the deletion state, so its
+    // supported delete_resource function removes files and native records once.
+    $previous = $resource_deletion_state ?? null;
+    $resource_deletion_state = 2;
+    try {
+        return delete_resource($resource) === true
+            ? ['deleted' => true] : aia_transfer_error('Native deletion was refused', 409);
+    } finally {
+        if ($previous === null) { unset($GLOBALS['resource_deletion_state']); }
+        else { $resource_deletion_state = $previous; }
+    }
+}
+
 function aia_transfer_error(string $message, int $status = 403): array
 {
     http_response_code($status);
@@ -22,6 +47,34 @@ function aia_transfer_eligible(int $ref): bool
         && get_resource_access($ref) === 0
         && can_share_resource($ref)
         && resource_download_allowed($ref, '', $resource['resource_type']);
+}
+
+// Read without ResourceSpace's automatic Default Collection creation. Existing
+// system defaults stay intact but are omitted from this application's workspace.
+function api_aia_media_collections(): array
+{
+    global $userref;
+    if (is_anonymous_user()) { return aia_transfer_error('Staff identity required'); }
+    $collections = array_values(array_filter(
+        get_user_collections($userref, '', 'name', 'ASC', -1, false),
+        static fn($c) => empty($c['cant_delete']) && !str_starts_with((string) $c['name'], '[AIA Transfer]')
+    ));
+    return array_map(static fn($c) => ['ref' => (int) $c['ref'], 'name' => (string) $c['name']], $collections);
+}
+
+function api_aia_media_delete_collection(int $collection): array
+{
+    global $userref;
+    $data = get_collection($collection);
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || is_anonymous_user()
+        || !$data || !empty($data['cant_delete'])
+        || str_starts_with((string) $data['name'], '[AIA Transfer]')
+        || !collection_readable($collection) || !collection_writeable($collection)
+        || !can_delete_collection($data, $userref))
+        { return aia_transfer_error('Collection deletion not permitted'); }
+    // Deletes only the collection and memberships, never its resources.
+    delete_collection($collection);
+    return ['deleted' => get_collection($collection) === false];
 }
 
 function aia_transfer_owned_collection(int $collection): bool

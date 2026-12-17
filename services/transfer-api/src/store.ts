@@ -14,6 +14,7 @@ export type UserRow = {
   source_managed: number;
   source_disabled: number;
   invitation_pending: number;
+  mfa_required: number;
 };
 export type TransferRow = {
   id: string;
@@ -70,6 +71,7 @@ export class Store {
       "source_managed",
       "source_disabled",
       "invitation_pending",
+      "mfa_required",
     ])
       if (!columns.some((c) => c.name === name))
         this.db.exec(
@@ -89,6 +91,19 @@ export class Store {
       .exec(`CREATE TABLE IF NOT EXISTS auth_metadata(name TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS totp_steps(user_id TEXT PRIMARY KEY REFERENCES users(id),step INTEGER NOT NULL);
       UPDATE schema_version SET version=6;`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS media_uploads(
+      resource_id INTEGER PRIMARY KEY,uploader TEXT NOT NULL,
+      ready INTEGER NOT NULL DEFAULT 0,approved INTEGER NOT NULL DEFAULT 0);
+      UPDATE schema_version SET version=7;`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS trusted_devices(
+      hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),
+      expires INTEGER NOT NULL,version INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS trusted_devices_expiry ON trusted_devices(expires);
+      UPDATE schema_version SET version=8;`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS password_recovery_attempts(
+      subject TEXT PRIMARY KEY,reset_at INTEGER NOT NULL,attempts INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS password_recovery_expiry ON password_recovery_attempts(reset_at);
+      UPDATE schema_version SET version=9;`);
   }
   get<T>(sql: string, ...params: (string | number | null)[]) {
     return this.db.prepare(sql).get(...params) as T | undefined;

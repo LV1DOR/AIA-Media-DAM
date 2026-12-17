@@ -1,0 +1,27 @@
+https://192.168.250.80:8443 {
+  tls internal
+  import security
+  route {
+    import sni_guard
+    @outside not remote_ip private_ranges
+    respond @outside 403
+    import api_routes
+    handle {
+      reverse_proxy media:3100
+    }
+  }
+}
+
+https://192.168.250.80:8444 {
+  tls internal
+  import security
+  route {
+    import sni_guard
+    @outside not remote_ip private_ranges
+    respond @outside 403
+    import api_routes
+    handle {
+      reverse_proxy transfer:3101
+    }
+  }
+}

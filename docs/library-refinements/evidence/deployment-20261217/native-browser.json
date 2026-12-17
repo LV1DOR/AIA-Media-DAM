@@ -1,0 +1,39 @@
+{
+  "scope": "Actual public IP, real browser and deployed NAS/native services; disposable fixtures only",
+  "passed": true,
+  "resources": [
+    54,
+    55,
+    56
+  ],
+  "collections": [
+    {
+      "id": 115,
+      "name": "AIAProof392e3ec7 media"
+    },
+    {
+      "id": 118,
+      "name": "AIAProof392e3ec7 staff",
+      "staff": true
+    }
+  ],
+  "users": [
+    {
+      "id": "47ilig4jKfrgmr2lEvSh0hERF32V_gDHeR_q2QWIOWk",
+      "username": "qa_install_ingress_392e3ec7_c",
+      "label": "Synthetic collections qa_install_ingress_392e3ec7"
+    }
+  ],
+  "transfers": [
+    "Yr-VxqKWAdaHr9cQDd-GMZ_uaTquYR8V9_AEa12fmJQ"
+  ],
+  "motionBeforeAndAfterLogin": true,
+  "collectionDeletionPreservesImagesAndNoDefault": true,
+  "bulkArchiveRestorePermanentDeletionAndReceivingEnforcement": true,
+  "resetRemovesOldSetupAndRequiresReenrollment": true,
+  "oldDeviceAndAuthenticatorRejected": true,
+  "newAuthenticatorAndRememberedBrowserWork": true,
+  "transferSameOriginPreserved": true,
+  "pageErrors": 0,
+  "missingAssets": 0
+}

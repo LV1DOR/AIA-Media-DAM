@@ -1,6 +1,8 @@
 import { originalZip } from "./zip.js";
+import { byteRange, rangeResponse } from "./ranges.js";
 import { registerBackgrounds, normalizePhoto } from "./backgrounds.js";
 import { MfaChallenges } from "./mfa-challenges.js";
+import { PasswordRecovery, RECOVERY_LIFETIME } from "./password-recovery.js";
 import { readTags, writeTags, serializeTagWrite } from "./tags.js";
 import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
@@ -21,7 +23,9 @@ import {
   transferInput,
   userInput,
   passwordInput,
+  isEditorialField,
   type Staff,
+  type Asset,
   type Transfer,
 } from "@aia/contracts";
 import {
@@ -65,6 +69,9 @@ export type Config = {
   rsProvisionIdentity?: RsIdentity;
   logger?: boolean;
   requireAdminMfa?: boolean;
+  trustedProxies?: string[];
+  additionalOrigins?: string[];
+  externalOrigins?: { mediaOrigin: string; transferOrigin: string };
 };
 class HttpError extends Error {
   constructor(
@@ -83,6 +90,20 @@ export async function createApp(
   config: Config,
   dependencies?: { store?: Store; rs?: ResourceSpace; gokapi?: Gokapi },
 ) {
+  if (config.externalOrigins) {
+    for (const value of Object.values(config.externalOrigins)) {
+      const url = new URL(value);
+      if (
+        url.protocol !== "https:" ||
+        url.origin !== value ||
+        url.username ||
+        url.password
+      )
+        throw new Error(
+          "External application origins must be exact HTTPS origins",
+        );
+    }
+  }
   const store = dependencies?.store || new Store(config.dataDir);
   const staffView = (u: UserRow): Staff => ({
     id: u.id,
@@ -161,6 +182,7 @@ export async function createApp(
       : false,
     bodyLimit: 128 * 1024,
     requestTimeout: 0,
+    trustProxy: config.trustedProxies?.length ? config.trustedProxies : false,
   });
   await app.register(cookie);
   await app.register(multipart, {
@@ -178,11 +200,45 @@ export async function createApp(
     (_req, body, done) => done(null, body),
   );
   app.decorateRequest("staff", null);
-  const origins = new Set([config.mediaOrigin, config.transferOrigin]);
+  const origins = new Set([
+    config.mediaOrigin,
+    config.transferOrigin,
+    ...(config.additionalOrigins || []),
+    ...Object.values(config.externalOrigins || {}),
+  ]);
+  const externalHosts = new Set(
+    Object.values(config.externalOrigins || {}).map(
+      (value) => new URL(value).host,
+    ),
+  );
+  const originsFor = (request: FastifyRequest) =>
+    config.externalOrigins &&
+    request.protocol === "https" &&
+    externalHosts.has(request.host.toLowerCase())
+      ? config.externalOrigins
+      : config;
   const uploads = new Set<string>();
   const userUploads = new Map<string, number>();
+  const deletingAccounts = new Set<string>();
+  const staffRequests = new Map<string, number>();
+  const countedRequests = new WeakSet<FastifyRequest>();
+  // Lifecycle changes share one small queue so restore, approval and permanent
+  // deletion cannot race each other between native permission checks and writes.
+  let mediaMutation = Promise.resolve();
+  const mutateMedia = <T>(work: () => Promise<T>): Promise<T> => {
+    const result = mediaMutation.then(work);
+    mediaMutation = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
+  };
   const streams = new Map<string, Set<Readable>>();
   const challenges = new MfaChallenges();
+  const recovery = new PasswordRecovery(store, config.masterKey);
+  const recoveryDummy = new OTPAuth.TOTP({
+    secret: new OTPAuth.Secret({ size: 20 }),
+  });
   const enrollments = new Map<string, { secret: string; expires: number }>();
   const cookieOptions = {
     httpOnly: true,
@@ -207,6 +263,13 @@ export async function createApp(
     u.rs_credentials
       ? box.open<RsIdentity>(u.rs_credentials)
       : fail(403, "Library access has not been assigned to this account");
+  const requireVisibleAsset = (u: UserRow, asset: Asset) => {
+    if (
+      (u.role !== "admin" && ![0, 2].includes(asset.state)) ||
+      (u.role === "marketer" && (asset.state !== 0 || asset.access !== 0))
+    )
+      fail(403, "This asset is not available");
+  };
   const owns = (request: FastifyRequest, id: string) => {
     const u = who(request),
       t = store.transfer(id);
@@ -214,7 +277,11 @@ export async function createApp(
       fail(404, "Transfer not found");
     return t!;
   };
-  const view = (t: TransferRow, files = false): Transfer => {
+  const view = (
+    t: TransferRow,
+    files = false,
+    applicationOrigins: Pick<Config, "mediaOrigin" | "transferOrigin"> = config,
+  ): Transfer => {
     const recordFiles = store.files(t.id);
     return {
       id: t.id,
@@ -245,7 +312,7 @@ export async function createApp(
               uploadedBytes: f.uploaded,
               complete: !!f.complete,
             })),
-            link: config.transferOrigin + "/t/" + t.id,
+            link: applicationOrigins.transferOrigin + "/t/" + t.id,
           }
         : {}),
     };
@@ -288,6 +355,9 @@ export async function createApp(
         "/api/auth/invitation/start",
         "/api/auth/invitation/photo",
         "/api/auth/invitation/complete",
+        "/api/auth/password-recovery/start",
+        "/api/auth/password-recovery/verify",
+        "/api/auth/password-recovery/finish",
       ].includes(route) &&
       route !== "/api/auth/logout" &&
       !route.startsWith("/api/public/") &&
@@ -295,12 +365,27 @@ export async function createApp(
     )
       fail(401, "Sign in to continue");
     if (
-      config.requireAdminMfa !== false &&
-      request.staff?.role === "admin" &&
+      request.staff &&
+      (request.staff.mfa_required ||
+        (config.requireAdminMfa !== false && request.staff.role === "admin")) &&
       !request.staff.totp_secret &&
       !/^\/api\/auth\/(me|mfa|logout)/.test(request.url)
     )
-      fail(428, "Set up your authenticator to finish administrator sign-in");
+      fail(428, "Set up your authenticator to finish sign-in");
+    if (request.staff) {
+      countedRequests.add(request);
+      staffRequests.set(
+        request.staff.id,
+        (staffRequests.get(request.staff.id) || 0) + 1,
+      );
+    }
+  });
+  app.addHook("onResponse", async (request) => {
+    if (countedRequests.has(request) && request.staff) {
+      const remaining = (staffRequests.get(request.staff.id) || 1) - 1;
+      if (remaining) staffRequests.set(request.staff.id, remaining);
+      else staffRequests.delete(request.staff.id);
+    }
   });
   app.setErrorHandler((error, request, reply) => {
     const e = error as Error & { statusCode?: number };
@@ -361,6 +446,32 @@ export async function createApp(
     version: "0.1.0",
     storage: !!store.get("SELECT version FROM schema_version"),
   }));
+  const needsEnrollment = (u: UserRow) =>
+    !u.totp_secret &&
+    !!(
+      u.mfa_required ||
+      (config.requireAdminMfa !== false && u.role === "admin")
+    );
+  const trustDevice = (u: UserRow, reply: import("fastify").FastifyReply) => {
+    const raw = token();
+    store.run(
+      "DELETE FROM trusted_devices WHERE expires<=? OR (user_id=? AND version<>?)",
+      Date.now(),
+      u.id,
+      u.session_version,
+    );
+    store.run(
+      "INSERT INTO trusted_devices(hash,user_id,expires,version) VALUES(?,?,?,?)",
+      digest(raw),
+      u.id,
+      Date.now() + 90 * 86400_000,
+      u.session_version,
+    );
+    reply.setCookie("aia_device", raw, {
+      ...cookieOptions,
+      maxAge: 90 * 86400,
+    });
+  };
   const finishLogin = (u: UserRow, reply: import("fastify").FastifyReply) => {
     const session = token();
     store.run(
@@ -377,10 +488,7 @@ export async function createApp(
     store.audit(u.id, "session.login", u.id);
     return {
       user: staffView(u),
-      needsMfaEnrollment:
-        config.requireAdminMfa !== false &&
-        u.role === "admin" &&
-        !u.totp_secret,
+      needsMfaEnrollment: needsEnrollment(u),
     };
   };
   const validTotp = (u: UserRow, code: string) => {
@@ -427,7 +535,15 @@ export async function createApp(
         fail(401, "Sign-in details are incorrect");
       challenges.remove(request.cookies.aia_mfa);
       reply.clearCookie("aia_mfa", cookieOptions);
-      if (u.totp_secret) {
+      const trusted = store.get<{ user_id: string; version: number }>(
+        "SELECT user_id,version FROM trusted_devices WHERE hash=? AND expires>?",
+        digest(request.cookies.aia_device || ""),
+        Date.now(),
+      );
+      if (
+        u.totp_secret &&
+        !(trusted?.user_id === u.id && trusted.version === u.session_version)
+      ) {
         if (!input.code) {
           const challenge =
             challenges.issue(u) || fail(503, "Please retry sign-in shortly");
@@ -446,6 +562,7 @@ export async function createApp(
             401,
             "Enter a new authenticator code. If you just used one, wait for it to change.",
           );
+        trustDevice(u, reply);
       }
       return finishLogin(u, reply);
     },
@@ -470,10 +587,103 @@ export async function createApp(
         );
       challenges.remove(raw);
       reply.clearCookie("aia_mfa", cookieOptions);
+      trustDevice(u, reply);
       return finishLogin(u, reply);
     },
   );
   registerBackgrounds(app, store, admin, fail);
+  const recoveryCookie = {
+    ...cookieOptions,
+    path: "/api/auth/password-recovery",
+    maxAge: RECOVERY_LIFETIME / 1000,
+  };
+  app.post(
+    "/api/auth/password-recovery/start",
+    { config: { rateLimit: { max: 6, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const { username } = z
+        .object({ username: z.string().trim().min(1).max(100) })
+        .strict()
+        .parse(request.body);
+      const started = recovery.start(username, request.cookies.aia_recovery);
+      if (!started)
+        fail(503, "Password recovery is busy. Please try again shortly");
+      reply.setCookie("aia_recovery", started.raw, recoveryCookie);
+      reply.clearCookie("aia_password_reset", recoveryCookie);
+      return { expiresAt: new Date(started.expires).toISOString() };
+    },
+  );
+  app.post(
+    "/api/auth/password-recovery/verify",
+    { config: { rateLimit: { max: 6, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const { code } = z
+        .object({ code: z.string().regex(/^\d{6}$/) })
+        .strict()
+        .parse(request.body);
+      const u = recovery.attempt(request.cookies.aia_recovery);
+      if (!u) {
+        recoveryDummy.validate({ token: code, window: 1 });
+        fail(
+          401,
+          "Recovery details are incorrect or unavailable. Use a current code or contact your administrator.",
+        );
+      }
+      if (!validTotp(u, code))
+        fail(
+          401,
+          "Recovery details are incorrect or unavailable. Use a current code or contact your administrator.",
+        );
+      const grant = recovery.verified(request.cookies.aia_recovery, u);
+      reply.clearCookie("aia_recovery", recoveryCookie);
+      reply.setCookie("aia_password_reset", grant, recoveryCookie);
+      store.audit(u.id, "password.recovery-verified", u.id);
+      return { ok: true };
+    },
+  );
+  app.post(
+    "/api/auth/password-recovery/finish",
+    { config: { rateLimit: { max: 6, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const { password } = z
+        .object({ password: passwordInput, confirmation: passwordInput })
+        .strict()
+        .refine((v) => v.password === v.confirmation, {
+          message: "Passwords must match",
+        })
+        .parse(request.body);
+      const u = recovery.claim(request.cookies.aia_password_reset);
+      if (!u)
+        fail(
+          410,
+          "Password recovery expired or changed. Start again with a fresh authenticator code",
+        );
+      const hashed = await hashPassword(password);
+      if (!recovery.unchanged(u))
+        fail(410, "Account security changed. Start password recovery again");
+      store.db.exec("BEGIN IMMEDIATE");
+      try {
+        store.run(
+          "UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?",
+          hashed,
+          u.id,
+        );
+        store.run("DELETE FROM sessions WHERE user_id=?", u.id);
+        store.run("DELETE FROM trusted_devices WHERE user_id=?", u.id);
+        store.audit(u.id, "password.recovered", u.id);
+        store.db.exec("COMMIT");
+      } catch (error) {
+        store.db.exec("ROLLBACK");
+        throw error;
+      }
+      for (const name of ["aia_recovery", "aia_password_reset"])
+        reply.clearCookie(name, recoveryCookie);
+      for (const name of ["aia_staff", "aia_device", "aia_mfa"])
+        reply.clearCookie(name, cookieOptions);
+      challenges.remove(request.cookies.aia_mfa);
+      return { ok: true };
+    },
+  );
   app.get("/api/staff/:id/photo", async (request, reply) => {
     const user = who(request),
       { id } = idParam.parse(request.params);
@@ -495,15 +705,19 @@ export async function createApp(
         ) || fail(404, "Profile photo not found");
     return reply.type("image/webp").send(Buffer.from(photo.data));
   });
-  app.get("/api/auth/me", async (request) => ({
-    user: staffView(who(request)),
-    mediaUrl: config.mediaOrigin,
-    transferUrl: config.transferOrigin,
-    needsMfaEnrollment:
-      config.requireAdminMfa !== false &&
-      request.staff?.role === "admin" &&
-      !request.staff?.totp_secret,
-  }));
+  app.get("/api/auth/me", async (request) => {
+    const applicationOrigins = originsFor(request);
+    return {
+      user: staffView(who(request)),
+      mediaUrl: applicationOrigins.mediaOrigin,
+      transferUrl:
+        applicationOrigins.transferOrigin +
+        (applicationOrigins.mediaOrigin === applicationOrigins.transferOrigin
+          ? "/transfer"
+          : ""),
+      needsMfaEnrollment: needsEnrollment(who(request)),
+    };
+  });
   app.post("/api/auth/logout", async (request, reply) => {
     if (request.cookies.aia_staff)
       store.run(
@@ -548,23 +762,16 @@ export async function createApp(
     )
       fail(400, "Authenticator code is invalid or setup expired");
     store.run(
-      "UPDATE users SET totp_secret=?,session_version=session_version+1 WHERE id=?",
+      "UPDATE users SET totp_secret=?,mfa_required=0,session_version=session_version+1 WHERE id=?",
       box.seal(pending.secret),
       u.id,
     );
     store.run("DELETE FROM sessions WHERE user_id=?", u.id);
-    const rotated = token();
-    store.run(
-      "INSERT INTO sessions(hash,user_id,expires,version) VALUES(?,?,?,?)",
-      digest(rotated),
-      u.id,
-      Date.now() + 8 * 3600_000,
-      u.session_version + 1,
-    );
-    reply.setCookie("aia_staff", rotated, {
-      ...cookieOptions,
-      maxAge: 8 * 3600,
-    });
+    store.run("DELETE FROM trusted_devices WHERE user_id=?", u.id);
+    const enrolled = store.user(u.id)!;
+    validTotp(enrolled, code);
+    trustDevice(enrolled, reply);
+    finishLogin(enrolled, reply);
     enrollments.delete(u.id);
     store.audit(u.id, "mfa.enabled", u.id);
     return { ok: true };
@@ -599,7 +806,7 @@ export async function createApp(
     totp_secret: string | null;
     attempts: number;
   };
-  const issueInvitation = (u: UserRow) => {
+  const issueInvitation = (u: UserRow, mediaOrigin: string) => {
     const raw = token(),
       expires = Date.now() + 48 * 3600_000;
     store.run(
@@ -611,7 +818,7 @@ export async function createApp(
     );
     // Fragment keeps the bearer token out of HTTP URLs, logs and referrers.
     return {
-      invitationUrl: config.mediaOrigin + "/join#" + raw,
+      invitationUrl: mediaOrigin + "/join#" + raw,
       expiresAt: new Date(expires).toISOString(),
     };
   };
@@ -818,6 +1025,7 @@ export async function createApp(
       }
       reply.clearCookie("aia_setup", cookieOptions);
       store.audit(u.id, "user.invitation.accepted", u.id);
+      trustDevice(store.user(u.id)!, reply);
       return finishLogin(store.user(u.id)!, reply);
     },
   );
@@ -828,7 +1036,7 @@ export async function createApp(
     if (!u.invitation_pending || u.disabled)
       fail(409, "Only pending, enabled accounts can be invited again");
     store.audit(actor.id, "user.reinvited", id);
-    return issueInvitation(u);
+    return issueInvitation(u, originsFor(request).mediaOrigin);
   });
   app.get("/api/admin/users", async (request) => {
     admin(request);
@@ -863,7 +1071,10 @@ export async function createApp(
         config.rsProvisionIdentity || identity(actor),
         "aia_staff_create",
         {
-          username: "aia_" + input.username,
+          // Retain disabled native identities for attribution while allowing a
+          // removed application username to be invited again safely.
+          username:
+            "aia_" + input.username.slice(0, 25) + "_" + token().slice(0, 12),
           role: input.role === "marketer" ? "marketer" : "reviewer",
           fullname: input.name,
         },
@@ -889,7 +1100,7 @@ export async function createApp(
     store.audit(actor.id, "user.invited", id, input.role);
     return {
       user: staffView(store.user(id)!),
-      ...issueInvitation(store.user(id)!),
+      ...issueInvitation(store.user(id)!, originsFor(request).mediaOrigin),
     };
   });
   app.post("/api/admin/users/:id", async (request) => {
@@ -907,6 +1118,7 @@ export async function createApp(
       })
       .parse(request.body);
     const target = store.user(id) || fail(404, "Staff account not found");
+    if (deletingAccounts.has(id)) fail(409, "Account removal is in progress");
     if (id === actor.id && input.disabled)
       fail(400, "You cannot disable your own account");
     if (input.rsUser && input.rsKey) {
@@ -961,6 +1173,43 @@ export async function createApp(
     store.audit(actor.id, "user.updated", target.id);
     return { ok: true };
   });
+  app.post("/api/admin/users/:id/reset-mfa", async (request, reply) => {
+    const actor = admin(request),
+      { id } = idParam.parse(request.params);
+    const { username } = z
+      .object({ username: z.string().max(100) })
+      .strict()
+      .parse(request.body);
+    const target = store.user(id) || fail(404, "Staff account not found");
+    if (
+      target.disabled ||
+      target.invitation_pending ||
+      deletingAccounts.has(id)
+    )
+      fail(409, "Only active accounts can reset their authenticator");
+    if (username !== target.username)
+      fail(400, "Confirm the username to reset MFA");
+    store.db.exec("BEGIN IMMEDIATE");
+    try {
+      store.run(
+        "UPDATE users SET totp_secret=NULL,mfa_required=1,session_version=session_version+1 WHERE id=?",
+        id,
+      );
+      for (const table of ["sessions", "trusted_devices", "totp_steps"])
+        store.run(`DELETE FROM ${table} WHERE user_id=?`, id);
+      store.audit(actor.id, "mfa.reset", id);
+      store.db.exec("COMMIT");
+    } catch (error) {
+      store.db.exec("ROLLBACK");
+      throw error;
+    }
+    enrollments.delete(id);
+    if (actor.id === id) {
+      reply.clearCookie("aia_staff", cookieOptions);
+      reply.clearCookie("aia_device", cookieOptions);
+    }
+    return { ok: true };
+  });
   app.get("/api/admin/audit", async (request) => {
     admin(request);
     return {
@@ -969,33 +1218,162 @@ export async function createApp(
       ),
     };
   });
-  app.get("/api/library", async (request) => {
-    const u = who(request);
-    const q = z
-      .object({
-        search: z.string().max(200).default(""),
-        kind: z.enum(["all", "photo", "video"]).default("all"),
-        page: z.coerce.number().int().min(0).max(10000).default(0),
-        state: z.coerce
-          .number()
-          .int()
-          .refine((n) => [0, 2].includes(n))
-          .default(0),
-      })
-      .parse(request.query);
+  app.post("/api/admin/users/:id/delete", async (request) => {
+    const actor = admin(request),
+      { id } = idParam.parse(request.params);
+    const target = store.user(id) || fail(404, "Staff account not found");
+    const input = z
+      .object({ username: z.string() })
+      .strict()
+      .parse(request.body);
+    if (id === actor.id) fail(400, "You cannot remove your own account");
+    if (input.username !== target.username)
+      fail(400, "Enter the account username to confirm removal");
+    if (deletingAccounts.has(id))
+      fail(409, "Account removal is already in progress");
+    deletingAccounts.add(id);
+    try {
+      // Access is revoked first. A source outage leaves an ordinary disabled
+      // account that can be removed again once durable cleanup has succeeded.
+      store.run(
+        "UPDATE users SET disabled=1,session_version=session_version+1 WHERE id=?",
+        id,
+      );
+      store.run("DELETE FROM sessions WHERE user_id=?", id);
+      store.run("DELETE FROM invitations WHERE user_id=?", id);
+      store.audit(actor.id, "user.removal-requested", id);
+      store.run(
+        "UPDATE transfers SET state='revoking' WHERE owner=? AND state IN ('active','draft')",
+        id,
+      );
+      const transfers = store.all<TransferRow>(
+        "SELECT * FROM transfers WHERE owner=?",
+        id,
+      );
+      for (const t of transfers) stopStreams(t.id);
+      if (
+        (staffRequests.get(id) || 0) > 0 ||
+        (userUploads.get(id) || 0) > 0 ||
+        transfers.some((t) => store.files(t.id).some((f) => uploads.has(f.id)))
+      )
+        fail(
+          409,
+          "Account disabled. Wait for its current requests to finish, then remove it again",
+        );
+      for (const t of transfers) if (t.state === "revoking") await reconcile(t);
+      if (target.source_managed && !target.source_disabled) {
+        if (!config.rsProvisionIdentity)
+          fail(
+            503,
+            "Account disabled. Source administration is unavailable; retry removal later",
+          );
+        await rs.call(config.rsProvisionIdentity, "aia_staff_set_enabled", {
+          username: identity(target).user,
+          enabled: "0",
+        });
+      }
+      store.db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const table of ["grants", "files"])
+          store.run(
+            `DELETE FROM ${table} WHERE transfer_id IN (SELECT id FROM transfers WHERE owner=?)`,
+            id,
+          );
+        store.run("DELETE FROM transfers WHERE owner=?", id);
+        for (const table of [
+          "sessions",
+          "invitations",
+          "profile_photos",
+          "totp_steps",
+          "trusted_devices",
+        ])
+          store.run(`DELETE FROM ${table} WHERE user_id=?`, id);
+        store.run("DELETE FROM users WHERE id=?", id);
+        store.audit(actor.id, "user.removed", id);
+        store.db.exec("COMMIT");
+      } catch (error) {
+        store.db.exec("ROLLBACK");
+        throw error;
+      }
+      return { ok: true };
+    } finally {
+      deletingAccounts.delete(id);
+    }
+  });
+  const libraryQuery = z.object({
+    search: z.string().max(200).default(""),
+    kind: z.enum(["all", "photo", "video"]).default("all"),
+    page: z.coerce.number().int().min(0).max(10000).default(0),
+    state: z.coerce
+      .number()
+      .int()
+      .refine((n) => [-1, 0, 2].includes(n))
+      .default(0),
+  });
+  async function searchLibrary(u: UserRow, q: z.infer<typeof libraryQuery>) {
     if (q.state !== 0 && u.role === "marketer")
       fail(403, "Media edit access required");
-    return rs.search(identity(u), q.search, q.page, q.state, q.kind);
+    if (q.state === -1 && u.role !== "admin")
+      fail(403, "Administrator access required");
+    const nativeIdentity = identity(u);
+    const result = await rs.search(
+      // ResourceSpace's v permission is required to list others' pending
+      // submissions. Use the existing private service identity only after the
+      // administrator gate; all per-resource actions keep native account checks.
+      q.state === -1 ? config.rsIdentity || nativeIdentity : nativeIdentity,
+      q.search,
+      q.page,
+      q.state,
+      q.kind,
+    );
+    const hasMore = result.items.length === 48;
+    if (q.state === -1)
+      result.items = result.items.filter(
+        (a: Asset) =>
+          store.get<{ ready: number }>(
+            "SELECT ready FROM media_uploads WHERE resource_id=?",
+            a.id,
+          )?.ready !== 0,
+      );
+    return { ...result, hasMore };
+  }
+  app.get("/api/library", async (request) => {
+    return searchLibrary(who(request), libraryQuery.parse(request.query));
   });
+  app.get(
+    "/api/library/selection",
+    {
+      config: { rateLimit: { max: 6, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      const u = who(request),
+        query = libraryQuery.parse(request.query);
+      const items = new Map<number, Asset>();
+      for (let page = 0; ; page++) {
+        if (request.raw.aborted || reply.raw.destroyed) return reply;
+        const current = store.user(u.id);
+        if (
+          !current ||
+          current.disabled ||
+          current.session_version !== u.session_version
+        )
+          fail(401, "Sign in to continue");
+        const result = await searchLibrary(current, { ...query, page });
+        const before = items.size;
+        for (const asset of result.items) items.set(asset.id, asset);
+        if (!result.hasMore) break;
+        // Pending pages can legitimately contain only unfinished uploads.
+        if ((items.size === before && query.state !== -1) || page >= 10000)
+          fail(409, "The library changed while selecting. Please try again.");
+      }
+      return { items: [...items.values()], total: items.size };
+    },
+  );
   app.get("/api/library/:id", async (request) => {
     const u = who(request),
       id = nId.parse((request.params as { id: string }).id);
     const detail = await rs.detail(identity(u), id);
-    if (
-      u.role === "marketer" &&
-      (detail.asset.state !== 0 || detail.asset.access !== 0)
-    )
-      fail(403, "This asset is not available");
+    requireVisibleAsset(u, detail.asset);
     try {
       const [members, visible] = await Promise.all([
         rs.call<{ ref: number }[]>(identity(u), "get_resource_collections", {
@@ -1003,7 +1381,7 @@ export async function createApp(
         }),
         rs.call<{ ref: number; name: string }[]>(
           identity(u),
-          "get_user_collections",
+          "aia_media_collections",
         ),
       ]);
       if (!Array.isArray(members) || !Array.isArray(visible))
@@ -1126,6 +1504,12 @@ export async function createApp(
     };
   });
   async function relay(reply: any, response: Response, name?: string) {
+    if (response.status === 416) {
+      await response.body?.cancel();
+      const range = response.headers.get("content-range");
+      if (range) reply.header("Content-Range", range);
+      return reply.code(416).send();
+    }
     if (!response.ok || !response.body)
       throw new UpstreamError(response.status);
     if (name)
@@ -1138,8 +1522,10 @@ export async function createApp(
         throw new UpstreamError(404);
       reply.type(type);
     }
-    const length = response.headers.get("content-length");
-    if (length) reply.header("Content-Length", length);
+    for (const header of ["content-length", "content-range", "accept-ranges"]) {
+      const value = response.headers.get(header);
+      if (value) reply.header(header, value);
+    }
     return reply
       .code(response.status)
       .send(Readable.fromWeb(response.body as any));
@@ -1151,11 +1537,7 @@ export async function createApp(
     const u = who(request),
       id = nId.parse((request.params as { id: string }).id);
     const detail = await rs.detail(identity(u), id);
-    if (
-      u.role === "marketer" &&
-      (detail.asset.state !== 0 || detail.asset.access !== 0)
-    )
-      fail(403, "This asset is not available");
+    requireVisibleAsset(u, detail.asset);
     return relay(
       reply,
       await rs.preview(
@@ -1172,15 +1554,14 @@ export async function createApp(
     const u = who(request),
       id = nId.parse((request.params as { id: string }).id);
     const detail = await rs.detail(identity(u), id);
-    if (
-      u.role === "marketer" &&
-      (detail.asset.state !== 0 || detail.asset.access !== 0)
-    )
-      fail(403, "This asset is not available");
+    requireVisibleAsset(u, detail.asset);
     store.audit(u.id, "asset.download", String(id));
+    const range = request.headers.range;
+    if (range && !/^bytes=\d*-\d*$/.test(range))
+      fail(416, "Choose a single byte range");
     return relay(
       reply,
-      await rs.preview(identity(u), id, true),
+      await rs.preview(identity(u), id, true, range),
       detail.asset.filename.toLowerCase().endsWith("." + detail.asset.extension)
         ? detail.asset.filename
         : detail.asset.filename + "." + detail.asset.extension,
@@ -1190,6 +1571,7 @@ export async function createApp(
     const u = who(request),
       id = nId.parse((request.params as { id: string }).id);
     const detail = await rs.detail(identity(u), id);
+    requireVisibleAsset(u, detail.asset);
     if (
       detail.asset.kind !== "video" ||
       (u.role === "marketer" &&
@@ -1232,6 +1614,14 @@ export async function createApp(
           .max(20),
       })
       .parse(request.body);
+    const detail = await rs.detail(identity(u), id);
+    for (const f of fields)
+      if (
+        !detail.fields.some(
+          (field) => field.id === f.id && isEditorialField(field),
+        )
+      )
+        fail(400, "Choose an available editorial metadata field");
     for (const f of fields)
       await rs.call(identity(u), "update_field", {
         resource: String(id),
@@ -1241,10 +1631,102 @@ export async function createApp(
     store.audit(u.id, "asset.metadata", String(id), String(fields.length));
     return { ok: true };
   });
+  async function checkMediaChange(
+    u: UserRow,
+    id: number,
+    action: "archive" | "restore" | "delete",
+  ) {
+    const detail = await rs.detail(identity(u), id);
+    const upload = store.get<{ ready: number; approved: number }>(
+      "SELECT ready,approved FROM media_uploads WHERE resource_id=?",
+      id,
+    );
+    if (upload?.ready === 0) fail(409, "Wait for this upload to finish");
+    if (
+      u.role !== "admin" &&
+      (detail.asset.state === -1 || upload?.approved === 0)
+    )
+      fail(403, "Administrator approval is required for this upload");
+    if (![-1, 0, 2].includes(detail.asset.state))
+      fail(409, "This asset cannot change state here");
+    if (action === "delete" && detail.asset.state !== 2)
+      fail(409, "Archive this asset before permanently deleting it");
+    return detail;
+  }
+  async function changeMedia(
+    u: UserRow,
+    id: number,
+    action: "archive" | "restore" | "delete",
+  ) {
+    // Reauthorize immediately before each native write, including after preflight.
+    const detail = await checkMediaChange(u, id, action);
+    if (action === "delete") {
+      const result = await rs.call<{ deleted: boolean }>(
+        identity(u),
+        "aia_media_delete_archived",
+        { resource: String(id) },
+      );
+      if (result.deleted !== true) throw new UpstreamError(403);
+      store.run("DELETE FROM media_uploads WHERE resource_id=?", id);
+      store.audit(
+        u.id,
+        "asset.deleted-permanently",
+        String(id),
+        detail.asset.title,
+      );
+    } else {
+      const state = action === "archive" ? 2 : 0;
+      const result =
+        detail.asset.state === state
+          ? true
+          : await rs.call(identity(u), "put_resource_data", {
+              resource: String(id),
+              data: JSON.stringify({ archive: state }),
+            });
+      if (result !== true) throw new UpstreamError(403);
+      if (state === 0 && u.role === "admin")
+        store.run(
+          "UPDATE media_uploads SET approved=1 WHERE resource_id=?",
+          id,
+        );
+      store.audit(u.id, "asset.state", String(id), String(state));
+    }
+  }
+  app.post("/api/library/bulk-lifecycle", async (request) => {
+    const u = mediaEditor(request);
+    const input = z
+      .object({
+        resourceIds: z.array(z.number().int().positive()).min(1).max(100),
+        action: z.enum(["archive", "restore", "delete"]),
+        confirmation: z.string().optional(),
+      })
+      .strict()
+      .parse(request.body);
+    if (input.action === "delete") {
+      admin(request);
+      if (input.confirmation !== "DELETE")
+        fail(400, "Type DELETE to confirm permanent deletion");
+    }
+    const refs = [...new Set(input.resourceIds)];
+    return mutateMedia(async () => {
+      for (const id of refs) await checkMediaChange(u, id, input.action);
+      const updated: number[] = [],
+        failed: number[] = [];
+      for (const id of refs) {
+        try {
+          await changeMedia(u, id, input.action);
+          updated.push(id);
+        } catch {
+          failed.push(id);
+        }
+      }
+      return { updated, failed };
+    });
+  });
   app.post("/api/library/:id/state", async (request) => {
     const u = mediaEditor(request),
       id = nId.parse((request.params as { id: string }).id);
-    const input = z
+    const { state } = z
       .object({
         state: z
           .number()
@@ -1252,12 +1734,21 @@ export async function createApp(
           .refine((n) => [0, 2].includes(n)),
       })
       .parse(request.body);
-    await rs.call(identity(u), "put_resource_data", {
-      resource: String(id),
-      data: JSON.stringify({ archive: input.state }),
+    return mutateMedia(async () => {
+      await changeMedia(u, id, state === 2 ? "archive" : "restore");
+      return { ok: true };
     });
-    store.audit(u.id, "asset.state", String(id), String(input.state));
-    return { ok: true };
+  });
+  app.post("/api/library/:id/delete", async (request) => {
+    const u = admin(request),
+      id = nId.parse((request.params as { id: string }).id);
+    const input = z.object({ resourceId: nId }).strict().parse(request.body);
+    if (input.resourceId !== id)
+      fail(400, "Confirm the asset number to permanently delete it");
+    return mutateMedia(async () => {
+      await changeMedia(u, id, "delete");
+      return { ok: true };
+    });
   });
   app.post("/api/library/upload", async (request) => {
     const u = who(request);
@@ -1333,14 +1824,30 @@ export async function createApp(
           : type.mime.startsWith("image/"))
       )
         fail(415, "The file content does not match a supported photo or video");
+      const current = store.user(u.id);
+      if (!current || current.disabled) fail(403, "This account is disabled");
+      const state = current.role === "admin" ? 0 : -1;
       const id = await rs.upload(
         identity(u),
         name,
         await openAsBlob(target, { type: type.mime }),
         video ? 3 : 1,
+        state,
+        (id) =>
+          store.run(
+            "INSERT INTO media_uploads(resource_id,uploader,approved) VALUES(?,?,?)",
+            id,
+            u.id,
+            state === 0 ? 1 : 0,
+          ),
       );
-      store.audit(u.id, "asset.upload", String(id));
-      return { id, state: 0 };
+      store.run("UPDATE media_uploads SET ready=1 WHERE resource_id=?", id);
+      store.audit(
+        u.id,
+        state === 0 ? "asset.upload" : "asset.submitted",
+        String(id),
+      );
+      return { id, state };
     } finally {
       userUploads.set(u.id, (userUploads.get(u.id) || 1) - 1);
       await unlink(target).catch(() => {});
@@ -1348,7 +1855,7 @@ export async function createApp(
     }
   });
   app.get("/api/collections", async (request) => ({
-    collections: await rs.call(identity(who(request)), "get_user_collections"),
+    collections: await rs.call(identity(who(request)), "aia_media_collections"),
   }));
   app.post("/api/library/bulk-metadata", async (request) => {
     const u = mediaEditor(request);
@@ -1368,7 +1875,18 @@ export async function createApp(
       .parse(request.body);
     const refs = [...new Set(input.resourceIds)];
     // Authorize the full selection before making any native writes.
-    for (const id of refs) await rs.detail(identity(u), id);
+    for (const id of refs) {
+      const detail = await rs.detail(identity(u), id);
+      if (
+        input.fields.some(
+          (field) =>
+            !detail.fields.some(
+              (f) => f.id === field.id && isEditorialField(f),
+            ),
+        )
+      )
+        fail(400, "Choose an available editorial metadata field");
+    }
     const updated: number[] = [],
       failed: number[] = [];
     for (const id of refs) {
@@ -1422,7 +1940,7 @@ export async function createApp(
   async function accessibleCollection(u: UserRow, id: number) {
     const collections = await rs.call<{ ref: number; name: string }[]>(
       identity(u),
-      "get_user_collections",
+      "aia_media_collections",
     );
     const collection = collections.find((c) => Number(c.ref) === id);
     if (!collection) fail(404, "Collection not found");
@@ -1447,6 +1965,24 @@ export async function createApp(
     if (result !== true)
       fail(403, "The source did not permit this collection change");
     store.audit(u.id, "collection.renamed", String(id));
+    return { ok: true };
+  });
+  app.post("/api/collections/:id/delete", async (request) => {
+    const u = who(request),
+      id = nId.parse((request.params as { id: string }).id);
+    const { name } = z
+      .object({ name: z.string().max(100) })
+      .strict()
+      .parse(request.body);
+    const collection = await accessibleCollection(u, id);
+    if (name !== collection.name) fail(400, "Confirm the collection name");
+    const result = await rs.call<{ deleted: boolean }>(
+      identity(u),
+      "aia_media_delete_collection",
+      { collection: String(id) },
+    );
+    if (result.deleted !== true) throw new UpstreamError(403);
+    store.audit(u.id, "collection.deleted", String(id));
     return { ok: true };
   });
   app.post("/api/collections/:id/members", async (request) => {
@@ -1502,7 +2038,7 @@ export async function createApp(
   });
   app.get("/api/transfers/:id", async (request) => {
     const { id } = idParam.parse(request.params);
-    return { transfer: view(owns(request, id), true) };
+    return { transfer: view(owns(request, id), true, originsFor(request)) };
   });
   app.post("/api/transfers", async (request) => {
     const u = who(request),
@@ -1600,7 +2136,7 @@ export async function createApp(
       id,
       input.resourceIds ? "library" : "temporary",
     );
-    return { transfer: view(store.transfer(id)!, true) };
+    return { transfer: view(store.transfer(id)!, true, originsFor(request)) };
   });
   app.post(
     "/api/transfers/:id/chunk",
@@ -1724,7 +2260,7 @@ export async function createApp(
       fail(409, "Finish all files before sharing");
     store.run("UPDATE transfers SET state='active' WHERE id=?", id);
     store.audit(who(request).id, "transfer.activated", id);
-    return { transfer: view(store.transfer(id)!, true) };
+    return { transfer: view(store.transfer(id)!, true, originsFor(request)) };
   });
   const stopStreams = (id: string) => {
     for (const stream of streams.get(id) || []) stream.destroy();
@@ -1983,9 +2519,16 @@ export async function createApp(
       );
     if (!f || !f.complete) fail(404, "File not found");
     const range = request.headers.range;
-    if (range && !/^bytes=\d*-\d*$/.test(range))
-      fail(416, "Only a single byte range is supported");
-    const response = await originalResponse(t, f, range);
+    const selectedRange = range ? byteRange(range, f.size) : undefined;
+    if (range && !selectedRange)
+      return reply
+        .code(416)
+        .header("Content-Range", `bytes */${f.size}`)
+        .send();
+    const original = await originalResponse(t, f, range);
+    const response = selectedRange
+      ? rangeResponse(original, selectedRange, f.size)
+      : original;
     if (!response.body || !store.claimDownload(id)) {
       await response.body?.cancel();
       fail(410, "This transfer is no longer available");
@@ -2019,6 +2562,11 @@ export async function createApp(
     cleaning = true;
     try {
       store.run("DELETE FROM sessions WHERE expires<?", Date.now());
+      store.run("DELETE FROM trusted_devices WHERE expires<?", Date.now());
+      store.run(
+        "DELETE FROM password_recovery_attempts WHERE reset_at<=?",
+        Date.now(),
+      );
       store.run("DELETE FROM grants WHERE expires<?", Date.now());
       for (const [id, e] of enrollments)
         if (e.expires < Date.now()) enrollments.delete(id);
@@ -2058,6 +2606,7 @@ export async function createApp(
       for (const u of store.all<UserRow>(
         "SELECT * FROM users WHERE disabled=1 AND source_managed=1 AND source_disabled=0",
       )) {
+        if (deletingAccounts.has(u.id)) continue;
         if (
           store.get(
             "SELECT id FROM transfers WHERE owner=? AND state='revoking'",
@@ -2115,6 +2664,7 @@ export async function createApp(
   app.addHook("onClose", async () => {
     clearInterval(timer);
     challenges.clear();
+    recovery.clear();
     for (const id of streams.keys()) stopStreams(id);
     store.close();
   });

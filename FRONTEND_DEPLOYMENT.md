@@ -1,5 +1,25 @@
 # Frontend deployment and rollback review
 
+## 17 December - library controls and authenticator reset
+
+Current release **`lan-20261217-a02540c4`** is deployed with schema 8 and coordinated native collection bindings. Authenticator reset with forced re-enrollment, collection-only deletion/empty defaults, sidebar motion controls and bulk media actions passed actual public-browser checks. All 64 API/model tests, 48 fixture browser workflows, native collection/lifecycle preflight and 128 MiB transfer regression checks pass. Five current original accounts/security records and 58 permanent files were preserved. Static TLS reload maintenance was corrected; public/LAN CA-verified HTTPS passes. [Full evidence, instructions and rollback](docs/library-refinements/DEPLOYMENT.md).
+
+## 16 November - media approval, archive and account removal
+
+Previous release **`lan-20261116-48cd3776`** adds administrator approval for other roles' library uploads, archive browsing/restore, confirmed permanent native deletion and account removal. Connected apps is removed; sidebar Transfers, public root Media, `/transfer`, invitations and anonymous receiving remain functional. 56 API/model tests, 43 fixture browser workflows, both-role public browser acceptance and native 128 MiB transfer regression checks pass. Eight original accounts and 148 permanent files are preserved, with disposable fixtures removed. [Full report, evidence and rollback](docs/media-lifecycle/DEPLOYMENT.md).
+
+## 15 November - Media root and shared-origin Transfer
+
+Previous release **`lan-20261115-f785d11b`** serves public Media at `/`, Transfer at `/transfer`, receiving at `/t/<id>` and invitation setup at `/join`. Real public HTTPS/browser checks passed for connected apps with one session, UI upload, guest downloads, invitations and logout. NAS builds/typecheck, 52 API/model tests and all 41 browser workflows passed. Five original accounts, valid sessions and 148 permanent files were preserved. [Evidence and rollback](docs/path-routing/REPORT.md).
+
+## 14 November - temporary external IP testing
+
+Current release **`lan-20261114-89837c12`** prepares `https://95.93.2.254:8443` for Transfer and the shared Media hostname route. Private-CA multi-address TLS, persistent renewal, public-origin URL generation and retained LAN access passed the NAS-side tests. The owner authorized any test source. Actual Check Point/public traversal remains pending after workstation TCP timeouts. [Testing instructions, certificate trust, evidence and LAN-only rollback](docs/external-ip/REPORT.md).
+
+## 14 November - NAS hostname ingress
+
+Current application release **`lan-20261114-8dbfafd0`** is deployed. Shared hostname ingress uses LAN TCP 8443, with existing IP access retained for compatibility. Trusted-CA checks, native media and transfer acceptance, actual browser MFA/recipient downloads and preservation/recovery verification passed. Public launch awaits external configuration and the documented Cloudflare large-upload/finalization route decision. See the [completion report and rollback](docs/public-ingress/REPORT.md). The following dated entries describe previous releases.
+
 ## 9 November - animation scope correction
 
 Current live release **`lan-20261109-e3791678`**, application source **`9ab34be839c8911dd9e2f0f88ce447b3a0fa55d6`**, on GitHub `main`. Background motion defaults on and remembers manual off. The custom cursor exists only inside the fully signed-in workspace, with animations on; it is absent from login, signup/welcome and recipient pages. The real 3D lanyard is always enabled independently of that setting and OS motion preference; browser WebGL remains required.

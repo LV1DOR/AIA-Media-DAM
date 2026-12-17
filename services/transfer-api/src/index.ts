@@ -10,6 +10,20 @@ const { app, cleanup } = await createApp({
   mediaOrigin: need("AIA_MEDIA_ORIGIN"),
   transferOrigin: need("AIA_TRANSFER_ORIGIN"),
   secureCookies: process.env.AIA_SECURE_COOKIES !== "false",
+  externalOrigins:
+    process.env.AIA_EXTERNAL_MEDIA_ORIGIN ||
+    process.env.AIA_EXTERNAL_TRANSFER_ORIGIN
+      ? {
+          mediaOrigin: need("AIA_EXTERNAL_MEDIA_ORIGIN"),
+          transferOrigin: need("AIA_EXTERNAL_TRANSFER_ORIGIN"),
+        }
+      : undefined,
+  trustedProxies: process.env.AIA_TRUSTED_PROXIES?.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+  additionalOrigins: process.env.AIA_ADDITIONAL_ORIGINS?.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
   rsUrl: need("AIA_RS_URL"),
   gokapiUrl: need("AIA_GOKAPI_URL"),
   gokapiKey: need("AIA_GOKAPI_KEY"),

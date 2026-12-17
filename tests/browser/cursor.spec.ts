@@ -1,38 +1,50 @@
 import { test, expect } from "@playwright/test";
 const fixture = "http://127.0.0.1:4522";
 
-test("background defaults on, can stop and remembers the choice without a public cursor", async ({
+test("animation setting uses the sidebar after login and the bottom corner before login", async ({
   page,
   request,
 }) => {
-  await request.post(fixture + "/__qa/config", { data: { signedIn: false } });
   await page.goto("/");
   await expect(
     page.getByRole("button", { name: "Reduce animations", exact: true }),
-  ).toBeVisible();
+  ).toBeHidden();
+  await page.locator(".aia-sidebar").hover();
+  const toggle = page.getByRole("button", {
+    name: "Reduce animations",
+    exact: true,
+  });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveCSS("position", "static");
+  await toggle.click();
+  await request.post(fixture + "/__qa/config", { data: { signedIn: false } });
+  await page.goto("/");
+  await expect(page.locator(".motion-preference-floating")).toHaveCount(1);
+  await expect(page.locator(".motion-preference-floating")).toHaveCSS(
+    "position",
+    "fixed",
+  );
   const row = page.locator(".grid-motion__row").first();
-  await expect(row).toHaveAttribute("style", /translate3d/);
-  const moving = await row.getAttribute("style");
-  await expect.poll(() => row.getAttribute("style")).not.toBe(moving);
-  await page.mouse.move(100, 100);
-  await expect(page.locator(".smooth-follower")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Reduce animations", exact: true })
-    .click();
   await page.waitForTimeout(100);
   const stopped = await row.getAttribute("style");
   await page.waitForTimeout(300);
   expect(await row.getAttribute("style")).toBe(stopped);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: "Enable animations", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".smooth-follower")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("aia-motion"))).toBe(
+    "reduced",
+  );
+  await request.post(fixture + "/__qa/config", { data: { signedIn: true } });
+  await page.goto("/");
+  await page.locator(".aia-sidebar").hover();
   await page
     .getByRole("button", { name: "Enable animations", exact: true })
     .click();
-  const before = await row.getAttribute("style");
-  await expect.poll(() => row.getAttribute("style")).not.toBe(before);
-  await expect(page.locator(".smooth-follower")).toHaveCount(0);
+  await request.post(fixture + "/__qa/config", { data: { signedIn: false } });
+  await page.goto("/");
+  const moving = await row.getAttribute("style");
+  await expect.poll(() => row.getAttribute("style")).not.toBe(moving);
+  await expect(page.locator(".motion-preference-floating")).toHaveCount(1);
 });
 
 test.beforeEach(async ({ request }) => {
@@ -155,6 +167,7 @@ test("cursor exists only after completed login, stops with animations and disapp
   await expect(cursor).toHaveCount(1);
   await page.mouse.move(300, 200);
   await expect(cursor).toHaveCSS("opacity", "1");
+  await page.locator(".aia-sidebar").hover();
   await page
     .getByRole("button", { name: "Reduce animations", exact: true })
     .click();

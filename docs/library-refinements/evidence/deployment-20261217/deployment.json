@@ -1,0 +1,34 @@
+{
+  "deployed": true,
+  "release": "lan-20261217-a02540c4",
+  "sourceSha256": "a02540c424c3c70acdec8f9348e6c6d097fb6ffb1dc8786397ca0e208437e276",
+  "rollbackRelease": "lan-20261116-48cd3776",
+  "registrySchemaBefore": 7,
+  "registrySchema": 8,
+  "accountsPreserved": 5,
+  "existingAccountDataUnchanged": true,
+  "validSessionsPreserved": true,
+  "staffSecurityRecordsUnchanged": true,
+  "privateRuntimeConfigUnchanged": true,
+  "protectedEnginesUnchanged": true,
+  "permanentFilesUnchanged": true,
+  "permanentFilesChecked": 58,
+  "encryptedRegistryCheckpointSha256": "ccc4f0bb2a747ba802dec97501dc2f5a64b2926953c196e4458f9680def37efd",
+  "containers": [
+    {
+      "name": "aia-media-api",
+      "imageId": "sha256:5527c35e4d259efdb0de33e81969473385fe76669e8221148d795ccd1c80bcc1",
+      "health": "healthy"
+    },
+    {
+      "name": "aia-media-web",
+      "imageId": "sha256:53ed6335f8a02cfffece8c567c02e533bbf6b2c6ebfad6585f1cb08877e73bde",
+      "health": "healthy"
+    },
+    {
+      "name": "aia-transfer-web",
+      "imageId": "sha256:5770971f20d3f286251318d76c9839e66b1d244536183a51fee992cdbbbc86bb",
+      "health": "healthy"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+# Apply after compose.yaml and the private ingress.override.yaml.
+# Requires Compose >= 2.24.4 for !override. Only the gateway has a host port.
+services:
+  api:
+    environment:
+      AIA_MEDIA_ORIGIN: ${AIA_MEDIA_ORIGIN:?Set the canonical HTTPS Media origin}
+      AIA_TRANSFER_ORIGIN: ${AIA_TRANSFER_ORIGIN:?Set the canonical HTTPS Transfer origin}
+      AIA_ADDITIONAL_ORIGINS: ${AIA_ADDITIONAL_ORIGINS:-}
+      AIA_TRUSTED_PROXIES: ${AIA_GATEWAY_IPV4:?Set the reserved gateway address on the existing edge network}
+  gateway:
+    networks:
+      edge:
+        ipv4_address: ${AIA_GATEWAY_IPV4:?Set the reserved gateway address on the existing edge network}
+    ports: !override
+      - "${AIA_NAS_BIND:?Set the existing NAS LAN IP}:${AIA_HTTPS_PORT:-8443}:8443/tcp"
+    environment:
+      AIA_MEDIA_HOST: ${AIA_MEDIA_HOST:?Set the Media hostname}
+      AIA_TRANSFER_HOST: ${AIA_TRANSFER_HOST:?Set the Transfer hostname}
+    volumes:
+      - "${AIA_TLS_CONFIG:?Set the private TLS directive file}:/etc/caddy/tls.caddy:ro"
+      - "${AIA_TLS_DIRECTORY:?Set the private certificate directory}:/certs:ro"
+      - "${AIA_COMPAT_CONFIG:?Set the compatibility file, empty to disable}:/etc/caddy/compat.caddy:ro"

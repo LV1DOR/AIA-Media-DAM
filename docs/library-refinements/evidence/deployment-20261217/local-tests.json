@@ -1,0 +1,16 @@
+{
+  "typecheckPassed": true,
+  "apiModelTests": {
+    "passed": 64,
+    "failed": 0,
+    "scope": "isolated fixtures"
+  },
+  "optimizedFixtureBrowserTests": {
+    "startTime": "2026-12-17T15:03:41.293Z",
+    "duration": 108123.186,
+    "expected": 48,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

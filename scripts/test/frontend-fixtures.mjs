@@ -20,6 +20,7 @@ const scenario = {
   inviteError:false,
   mfaError:false,
   publicSeconds:null,
+  lifecycleFailId: 0,
 };
 const assets = Array.from({ length: count }, (_, i) => ({
   id: i + 1,
@@ -85,9 +86,10 @@ const server = createServer(async (req, res) => {
     Object.assign(scenario, body);
     if(body.resetUploads)for(let i=assets.length-1;i>=0;i--)if(assets[i].id>initialAssetCount)assets.splice(i,1);
     if(body.resetTags)tagValues.clear();
+    if(body.resetCollections){collections.splice(0,collections.length);members.clear();}
     if (Array.isArray(body.pending))
       for (const asset of assets)
-        asset.state = body.pending.includes(asset.id) ? -1 : 0;
+        asset.state = body.pending.includes(asset.id) ? -1 : (body.archived || []).includes(asset.id) ? 2 : 0;
     if (body.count !== undefined)
       count = Math.max(0, Math.min(assets.length, Number(body.count)));
     return json({ scenario, count });
@@ -105,7 +107,17 @@ const server = createServer(async (req, res) => {
     const token=String(sequence++).padStart(43,"i"),user={id:token,name:body.name,username:body.username,role:body.role,libraryAccess:body.libraryAccess,mfaEnabled:false,invitationPending:true};staff.push(user);invitations.set(token,{user});
     return json({user,invitationUrl:(process.env.AIA_FIXTURE_MEDIA_URL||"http://127.0.0.1:3110")+"/join#"+token,expiresAt:new Date(Date.now()+172800000).toISOString()});
   }
+  const removeStaff = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/delete$/);
+  if (removeStaff) {
+    const index=staff.findIndex(user=>user.id===removeStaff[1]);
+    if(index<0)return json({error:"Account not found"},404);
+    if(body.username!==staff[index].username)return json({error:"Enter the account username to confirm removal"},400);
+    staff.splice(index,1);return json({ok:true});
+  }
   if(url.pathname === "/api/auth/login"){if(body.password!=="Synthetic-password-only1!")return json({error:"Sign-in details are incorrect"},401);if(scenario.mfaRequired)return json({mfaRequired:true,digits:6,expiresAt:new Date(Date.now()+300000).toISOString()});scenario.signedIn=true;return json({ok:true});}
+  if(url.pathname === "/api/auth/password-recovery/start")return json({expiresAt:new Date(Date.now()+300000).toISOString()});
+  if(url.pathname === "/api/auth/password-recovery/verify")return body.code==="123456"&&!scenario.mfaError?json({ok:true}):json({error:"Recovery details are incorrect or unavailable"},401);
+  if(url.pathname === "/api/auth/password-recovery/finish"){if(body.password!==body.confirmation)return json({error:"Passwords must match"},400);scenario.signedIn=false;return json({ok:true});}
   if(url.pathname === "/api/auth/verify"){if(body.code!=="123456"||scenario.mfaError)return json({error:"That code is incorrect. Try a current authenticator code."},401);scenario.signedIn=true;return json({ok:true});}
   if(url.pathname === "/api/auth/invitation/read"){const invite=invitations.get(body.token);return invite?json({name:invite.user.name,username:invite.user.username}):json({error:"This invitation is inactive"},410);}
   if(url.pathname === "/api/auth/invitation/start"){const invite=invitations.get(body.token);if(!invite)return json({error:"This invitation is inactive"},410);res.setHeader("Set-Cookie","synthetic_setup="+body.token+"; HttpOnly; SameSite=Strict; Path=/");return json({secret:"SYNTHETICONLY",uri:"otpauth://totp/AIA:synthetic?secret=JBSWY3DPEHPK3PXP&issuer=AIA",expiresAt:new Date(Date.now()+900000).toISOString()});}
@@ -126,7 +138,7 @@ const server = createServer(async (req, res) => {
         process.env.AIA_FIXTURE_TRANSFER_URL || "http://127.0.0.1:3111",
     });
   if (url.pathname === "/api/auth/logout") return json({ ok: true });
-  if (url.pathname === "/api/library") {
+  if (["/api/library", "/api/library/selection"].includes(url.pathname)) {
     let result = assets
       .slice(0, count)
       .filter((a) => a.state === Number(url.searchParams.get("state") || 0));
@@ -156,16 +168,29 @@ const server = createServer(async (req, res) => {
     if (kind && kind !== "all") result = result.filter((a) => a.kind === kind);
     const page = Number(url.searchParams.get("page") || 0);
     return json({
-      items: result.slice(page * 48, page * 48 + 48),
+      items: url.pathname.endsWith("/selection") ? result : result.slice(page * 48, page * 48 + 48),
       total: result.length,
       page,
     });
   }
+  if(url.pathname === "/api/library/bulk-lifecycle") {
+    if(scenario.role==="marketer" || (body.action==="delete" && (scenario.role!=="admin" || body.confirmation!=="DELETE")))return json({error:"Administrator confirmation required"},403);
+    const updated=[], failed=[];
+    for(const id of body.resourceIds || []) {
+      const asset=assets.find(a=>a.id===id);
+      if(!asset || id===scenario.lifecycleFailId || (body.action==="delete" && asset.state!==2)){failed.push(id);continue;}
+      if(body.action==="delete"){assets.splice(assets.indexOf(asset),1);count--;}
+      else asset.state=body.action==="archive"?2:0;
+      updated.push(id);
+    }
+    return json({updated,failed});
+  }
   if(url.pathname === "/api/library/upload" && req.method === "POST"){
     const filename=Buffer.concat(buffers).toString().match(/filename="([^"]+)"/)?.[1]||"synthetic-upload.png";
     const id=Math.max(...assets.map(asset=>asset.id))+1;
-    assets.unshift({...assets.find(asset=>asset.kind==="photo"),id,title:filename,filename,extension:filename.split(".").pop(),state:0,bytes:Number(url.searchParams.get("size"))});count++;
-    return json({id,state:0});
+    const state=scenario.role==="admin"?0:-1;
+    assets.unshift({...assets.find(asset=>asset.kind==="photo"),id,title:filename,filename,extension:filename.split(".").pop(),state,bytes:Number(url.searchParams.get("size"))});count++;
+    return json({id,state});
   }
   if(url.pathname === "/api/storage") return json(scenario.storageUnavailable?{available:false,label:"Application data filesystem"}:{available:true,label:"Synthetic test filesystem",totalBytes:1024**4,availableBytes:1024**4-scenario.storageUsedBytes,usedBytes:scenario.storageUsedBytes,measuredAt:new Date().toISOString()});
   if(url.pathname === "/api/library/tags"){
@@ -218,6 +243,10 @@ const server = createServer(async (req, res) => {
       a.state = body.state;
       return json({ ok: true });
     }
+    if (match[2] === "delete") {
+      if(scenario.role!=="admin"||a.state!==2||body.resourceId!==a.id)return json({error:"Archived asset and administrator confirmation required"},403);
+      assets.splice(assets.indexOf(a),1);count--;return json({ok:true});
+    }
     if (match[2] === "metadata") return json({ ok: true });
     if (match[2] === "download") {
       res.writeHead(200, {
@@ -233,20 +262,17 @@ const server = createServer(async (req, res) => {
       fields: [
         { id: 8, title: "Title", name: "title", type: 0, value: a.title },
         { id: 88, title: "Year", name: "year", type: 3, value: a.year },
-        { id: 89, title: "Event", name: "event", type: 3, value: a.event },
+        { id: 89, title: "Event", name: "event89", type: 3, value: a.event },
+        { id: 73, title: "Keywords - Subject", name: "subject", type: 2, value: "Boy, Girl" },
+        { id: 75, title: "Keywords - Emotion", name: "emotion", type: 2, value: "Happy" },
+        { id: 52, title: "Camera make / model", name: "camera", type: 0, value: "Synthetic camera" },
+        { id: 1, title: "Keywords - Other", name: "keywords", type: 9, value: (tagValues.get(a.id)||["Circuit","Racing"]).join(", ") },
         {
           id: 90,
           title: "Championship",
           name: "championship",
           type: 0,
           value: a.championship,
-        },
-        {
-          id: 1,
-          title: "Keywords",
-          name: "keywords",
-          type: 9,
-          value: (tagValues.get(a.id)||["Circuit","Racing"]).join(", "),
         },
       ],
     });
@@ -268,14 +294,18 @@ const server = createServer(async (req, res) => {
     return json({ collections });
   }
   const collectionMatch = url.pathname.match(
-    /^\/api\/collections\/(\d+)(\/members)?$/,
+    /^\/api\/collections\/(\d+)(\/members|\/delete)?$/,
   );
   if (collectionMatch) {
     const id = Number(collectionMatch[1]),
       collection = collections.find((c) => c.ref === id);
     if (!collection)
       return json({ error: "Synthetic collection missing" }, 404);
-    if (collectionMatch[2]) {
+    if (collectionMatch[2] === "/delete") {
+      if(body.name!==collection.name)return json({error:"Confirm collection name"},400);
+      collections.splice(collections.indexOf(collection),1);members.delete(id);return json({ok:true});
+    }
+    if (collectionMatch[2] === "/members") {
       const group = members.get(id) || new Set();
       for (const ref of body.resourceIds || []) {
         if (body.action === "add") group.add(ref);

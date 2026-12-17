@@ -1,0 +1,214 @@
+{
+  "date": "2026-11-15",
+  "release": "lan-20261115-f785d11b",
+  "sourceSha256": "f785d11b7e767fc61e8799ac812be16d83186d7fdc62961c60198bc47b436b7d",
+  "baselineRelease": "lan-20261114-89837c12",
+  "routingDeployment": {
+    "deployed": true,
+    "release": "lan-20261115-f785d11b",
+    "checkpoint": "/volume1/docker/aia-media-ecosystem/.private/path-routing-20261115T102442Z",
+    "encryptedBackupSha256": "1fe0917490e8ea20eff83f722a8a800aeb5c7b97d7d24e07837c8e008123109a",
+    "proxySha256": "04252b8e01c7912c914e7d106dbe7cf75a1ac5df5993e3cdce4c83eb66646f45",
+    "mediaUrl": "https://95.93.2.254:8443",
+    "transferUrl": "https://95.93.2.254:8443/transfer",
+    "recipientPrefix": "https://95.93.2.254:8443/t/",
+    "accountsPreserved": 5,
+    "applicationSecretsUnchanged": true,
+    "sourceEnginesUnchanged": true,
+    "hostPortBindingsUnchanged": true
+  },
+  "applicationPromotion": {
+    "deployed": true,
+    "release": "lan-20261115-f785d11b",
+    "sourceSha256": "f785d11b7e767fc61e8799ac812be16d83186d7fdc62961c60198bc47b436b7d",
+    "rollbackRelease": "lan-20261114-89837c12",
+    "registrySchemaBefore": 6,
+    "registrySchema": 6,
+    "accountsPreserved": 5,
+    "existingAccountDataUnchanged": true,
+    "validSessionsPreserved": true,
+    "staffSecurityRecordsUnchanged": true,
+    "privateRuntimeConfigUnchanged": true,
+    "protectedEnginesUnchanged": true,
+    "permanentFilesUnchanged": true,
+    "permanentFilesChecked": 148,
+    "encryptedRegistryCheckpointSha256": "d1788f6a66e5946a377ad542de7513d5da133e1cdaaa12cc9b781fe5854a997d",
+    "containers": [
+      {
+        "name": "aia-media-api",
+        "imageId": "sha256:bab8d58af3398cb07402b777d7ad1b3e9f95989ea9df700920988d03d5bbfef1",
+        "health": "healthy"
+      },
+      {
+        "name": "aia-media-web",
+        "imageId": "sha256:250a27ac397fe9ded5608bb2b37b73c5dcc86d179d8fcaa29622ee124e91bc5a",
+        "health": "healthy"
+      },
+      {
+        "name": "aia-transfer-web",
+        "imageId": "sha256:5b3d61c7623719b83229057415a3e489dc17db44868299d09551128c234b3a8d",
+        "health": "healthy"
+      }
+    ]
+  },
+  "automatedTests": {
+    "apiModel": 52,
+    "browserExpected": 41,
+    "browserUnexpected": 0,
+    "browserSkipped": 0,
+    "browserFlaky": 0
+  },
+  "browserPublic": {
+    "scope": "Actual public IP through the Check Point endpoint, real browser and native API",
+    "passed": true,
+    "singleLoginAndSessionAcrossApps": true,
+    "transferCreatedThroughUi": true,
+    "unauthenticatedReceiverAndExactBrowserDownload": true,
+    "revokedReceivingPage": true,
+    "invitationPageAtPublicIp": true,
+    "connectedAppsReturnToMedia": true,
+    "directTransferLoginReturnsToTransfer": true,
+    "logoutAppliesToBothApps": true,
+    "requestedHosts": [
+      "95.93.2.254"
+    ],
+    "pageErrors": 0,
+    "missingAssets": 0
+  },
+  "nativeAcceptance": {
+    "scope": "Deployed NAS proxy/API and native engines, synthetic payloads",
+    "startedAt": "2026-11-15T10:28:06.521Z",
+    "passed": true,
+    "passwordMfaAndCookieFlags": true,
+    "nativeBrowseAndPreview": true,
+    "nativeLibraryUploadDownloadAndRange": true,
+    "invitationMfaSingleUseAndPermissions": true,
+    "confirmedResumeOffset": 33554432,
+    "uploadMiBPerSecond": 84.16,
+    "nativeLibraryShareAndIndependentRevocation": true,
+    "syntheticExpiredRecordEnforced": true,
+    "largeTransfer": {
+      "bytes": 134217728,
+      "chunkBytes": 16777216,
+      "exactSha256": "b2682d22743f239c5cdc602470e97c383dd4f131df772a2bb30d2d3adfd4fbff",
+      "passwordEnforced": true,
+      "resumeVerified": true,
+      "rangeVerified": true,
+      "zipStreamVerified": true,
+      "cachedLinkDeniedAfterRevoke": true
+    },
+    "finishedAt": "2026-11-15T10:28:22.401Z"
+  },
+  "httpsPublic": {
+    "checkedAt": "2026-11-15T10:25:26.994Z",
+    "transport": "95.93.2.254",
+    "scope": "Public endpoint traversal from this workstation",
+    "certificateValidationEnabled": true,
+    "origins": [
+      {
+        "host": "95.93.2.254",
+        "staticAssetsChecked": 14
+      },
+      {
+        "host": "media.aia.test",
+        "staticAssetsChecked": 14
+      },
+      {
+        "host": "transfer.aia.test",
+        "staticAssetsChecked": 14
+      }
+    ],
+    "passed": true,
+    "mediaRootTransferPathAndPublicRoutesVerified": true
+  },
+  "httpsLan": {
+    "checkedAt": "2026-11-15T10:29:43.135Z",
+    "transport": "192.168.250.80",
+    "scope": "Public URLs and TLS over forced NAS LAN transport",
+    "certificateValidationEnabled": true,
+    "origins": [
+      {
+        "host": "95.93.2.254",
+        "staticAssetsChecked": 14
+      },
+      {
+        "host": "media.aia.test",
+        "staticAssetsChecked": 14
+      },
+      {
+        "host": "transfer.aia.test",
+        "staticAssetsChecked": 14
+      }
+    ],
+    "passed": true,
+    "mediaRootTransferPathAndPublicRoutesVerified": true,
+    "bothNoSniIpCertificatesAndLanRoutesVerified": true
+  },
+  "preservation": {
+    "release": "lan-20261115-f785d11b",
+    "accounts": 5,
+    "existingIdentityTablesUnchanged": true,
+    "existingValidSessionsPreserved": true,
+    "applicationSecretsUnchanged": true,
+    "originalFilesChecked": 148,
+    "originalFilesUnchanged": true,
+    "unexpectedPermanentFiles": 0,
+    "sourceEnginesUnchanged": true,
+    "schema": 6,
+    "fixtureAccountsRemaining": 0,
+    "ports": {
+      "/aia-media-api": {},
+      "/aia-media-web": {},
+      "/aia-transfer-web": {},
+      "/aia-media-gateway": {
+        "8443/tcp": [
+          {
+            "HostIp": "192.168.250.80",
+            "HostPort": "8443"
+          }
+        ],
+        "8444/tcp": [
+          {
+            "HostIp": "192.168.250.80",
+            "HostPort": "8444"
+          }
+        ]
+      },
+      "/aia-media-gokapi": {},
+      "/resourcespace": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8088"
+          }
+        ]
+      },
+      "/resourcespace-db": {}
+    },
+    "serviceHealth": {
+      "/aia-media-api": "healthy",
+      "/aia-media-web": "healthy",
+      "/aia-transfer-web": "healthy",
+      "/aia-media-gateway": "running",
+      "/aia-media-gokapi": "healthy",
+      "/resourcespace": "healthy",
+      "/resourcespace-db": "healthy"
+    }
+  },
+  "rollbackCheckpointValidation": {
+    "authenticatedDecryption": true,
+    "registryIntegrity": "ok",
+    "accounts": 5
+  },
+  "operations": {
+    "proxySha256": "04252b8e01c7912c914e7d106dbe7cf75a1ac5df5993e3cdce4c83eb66646f45",
+    "renewalActive": true,
+    "tlsConfigurationReference": "/volume1/docker/aia-media-ecosystem/.private/external-ip-20261114T232056Z/tls.caddy",
+    "cron": "active",
+    "rollbackImagesRetained": true
+  },
+  "checkPointModified": false,
+  "dnsModified": false,
+  "humanAcceptance": "User confirmed external Check Point browser/authentication before this routing change",
+  "agentPublicValidation": "Real public IP through existing forwarding, one browser origin, synthetic identities and payloads"
+}

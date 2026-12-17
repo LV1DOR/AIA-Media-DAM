@@ -4,7 +4,7 @@ import { request as httpsRequest } from "node:https";
 import makeFetchCookie from "fetch-cookie";
 import { CookieJar } from "tough-cookie";
 import { load } from "cheerio";
-import type { Asset, Field } from "@aia/contracts";
+import { isEditorialField, type Asset, type Field } from "@aia/contracts";
 export type RsIdentity = { user: string; key: string };
 type Row = Record<string, any>;
 export class UpstreamError extends Error {
@@ -123,7 +123,7 @@ export class ResourceSpace {
     const rows = Array.isArray(result) ? result : result.data || [];
     return {
       items: rows.map((r: Row) => this.asset(r)),
-      total: Number(result.total ?? rows.length),
+      total: Number(result.total ?? rows[0]?.total_hit_count ?? rows.length),
       page,
     };
   }
@@ -141,7 +141,7 @@ export class ResourceSpace {
     return {
       asset: this.asset(row),
       fields: fields
-        .filter((f: Row) => f.name !== "aiareviewnotes")
+        .filter((f: Row) => isEditorialField({ name: String(f.name) }))
         .map((f: Row): Field => ({
           id: Number(f.ref),
           name: String(f.name),
@@ -198,12 +198,20 @@ export class ResourceSpace {
       headers: range ? { Range: range } : {},
     });
   }
-  async upload(who: RsIdentity, name: string, blob: Blob, type: number) {
+  async upload(
+    who: RsIdentity,
+    name: string,
+    blob: Blob,
+    type: number,
+    state: 0 | -1 = 0,
+    onCreated?: (id: number) => void,
+  ) {
     const id = await this.call<number>(who, "create_resource", {
       resource_type: String(type),
       archive: "-1",
     });
     try {
+      onCreated?.(id);
       const result = await this.call(
         who,
         "upload_multipart",
@@ -223,12 +231,26 @@ export class ResourceSpace {
         value: name,
       });
       // Keep incomplete uploads private until file processing and metadata finish.
-      // Publication is automatic; no human review/approval queue is involved.
-      const published = await this.call(who, "put_resource_data", {
-        resource: String(id),
-        data: JSON.stringify({ archive: 0 }),
-      });
-      if (published !== true) throw new UpstreamError(403);
+      // Only administrators publish directly. Other completed files await approval.
+      if (state === 0) {
+        const published = await this.call(who, "put_resource_data", {
+          resource: String(id),
+          data: JSON.stringify({ archive: 0 }),
+        });
+        if (published !== true) throw new UpstreamError(403);
+      } else {
+        // Native put_resource_data returns false when nothing changes. A
+        // completed pending upload is already in -1; verify it without writing.
+        const completed = await this.call<Row>(who, "get_resource_data", {
+          resource: String(id),
+        });
+        if (
+          Number(completed.archive) !== -1 ||
+          Number(completed.no_file) === 1 ||
+          !completed.file_extension
+        )
+          throw new UpstreamError(403);
+      }
       return id;
     } catch (error) {
       try {

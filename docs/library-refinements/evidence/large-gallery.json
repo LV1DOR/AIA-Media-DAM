@@ -1,0 +1,9 @@
+{
+  "dataset": 10000,
+  "rendered": 96,
+  "infiniteScrollBatches": 10,
+  "reducedMotion": true,
+  "heapBefore": 10192960,
+  "heapAfter": 15726936,
+  "scope": "Synthetic Chromium JS heap; no real photography or GPU-memory claim"
+}

@@ -1,6 +1,71 @@
 import { test, expect } from "@playwright/test";
 const fixture = "http://127.0.0.1:4522";
 const errors = new WeakMap<object, string[]>();
+
+test("Media and Transfer login recover a password only after authenticator verification", async ({
+  page,
+  request,
+}) => {
+  for (const port of [3210, 3211]) {
+    await request.post(fixture + "/__qa/config", { data: { signedIn: false } });
+    await page.goto("http://127.0.0.1:" + port);
+    await page
+      .getByRole("button", { name: "Forgot password?", exact: true })
+      .click();
+    await page.getByLabel("Username", { exact: true }).fill("synthetic");
+    await page
+      .getByRole("button", { name: "Continue to authenticator", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        name: "Verify your authenticator",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByLabel("New password", { exact: true })).toHaveCount(
+      0,
+    );
+    await page
+      .getByRole("textbox", { name: "One-time code", exact: true })
+      .pressSequentially("000000");
+    await expect(page.locator(".error[role=alert]")).toContainText("incorrect");
+    await expect(
+      page.getByRole("textbox", { name: "One-time code", exact: true }),
+    ).toHaveValue("");
+    await expect(
+      page.getByRole("textbox", { name: "One-time code", exact: true }),
+    ).toBeEnabled();
+    await page
+      .getByRole("textbox", { name: "One-time code", exact: true })
+      .pressSequentially("123456");
+    await page
+      .getByLabel("New password", { exact: true })
+      .fill("Synthetic-recovered-password2!");
+    await page
+      .getByLabel("Confirm new password", { exact: true })
+      .fill("Different-password3!");
+    await page
+      .getByRole("button", { name: "Save new password", exact: true })
+      .click();
+    await expect(page.locator(".error[role=alert]")).toContainText(
+      "must match",
+    );
+    await page
+      .getByLabel("Confirm new password", { exact: true })
+      .fill("Synthetic-recovered-password2!");
+    await page
+      .getByRole("button", { name: "Save new password", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Password updated", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".media-workspace")).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Back to sign in", exact: true })
+      .click();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+  }
+});
 test.beforeEach(async ({ request, context }) => {
   await request.post(fixture + "/__qa/config", {
     data: {
@@ -301,9 +366,10 @@ test("3D lanyard is always enabled and independent of the background and cursor 
   request,
 }) => {
   await startSetup(page, request, "Motion preference QA");
-  await page
-    .getByRole("button", { name: "Reduce animations", exact: true })
-    .click();
+  await page.evaluate(() => {
+    localStorage.setItem("aia-motion", "reduced");
+    window.dispatchEvent(new Event("aia-motion-change"));
+  });
   await page
     .getByRole("textbox", { name: "One-time code", exact: true })
     .pressSequentially("123456");
@@ -312,13 +378,15 @@ test("3D lanyard is always enabled and independent of the background and cursor 
   await expect(page.locator(".badge-pending")).toHaveCount(0);
   await canvas.evaluate((el) => el.setAttribute("data-instance", "retained"));
   await expect(page.locator(".smooth-follower")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Enable animations", exact: true })
-    .click();
+  await page.evaluate(() => {
+    localStorage.setItem("aia-motion", "full");
+    window.dispatchEvent(new Event("aia-motion-change"));
+  });
   await expect(canvas).toHaveAttribute("data-instance", "retained");
-  await page
-    .getByRole("button", { name: "Reduce animations", exact: true })
-    .click();
+  await page.evaluate(() => {
+    localStorage.setItem("aia-motion", "reduced");
+    window.dispatchEvent(new Event("aia-motion-change"));
+  });
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute("data-instance", "retained");
   await expect(

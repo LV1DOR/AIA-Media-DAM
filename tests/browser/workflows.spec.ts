@@ -1,6 +1,235 @@
 import { test, expect } from "@playwright/test";
 const fixture = "http://127.0.0.1:4522";
 const runtimeErrors = new WeakMap<object, string[]>();
+test("select all reaches unloaded matching assets, bulk archive retries only failures, and respects changed searches", async ({
+  page,
+  request,
+}) => {
+  await request.post(fixture + "/__qa/config", {
+    data: { count: 1000, lifecycleFailId: 1 },
+  });
+  await page.goto("/");
+  await expect(page.locator(".gallery-card")).toHaveCount(48);
+  await page.getByRole("button", { name: "Select all", exact: true }).click();
+  await expect(page.locator(".selection-bar")).toContainText("1000 selected");
+  await page.getByRole("button", { name: "Deselect all", exact: true }).click();
+  await expect(page.locator(".selection-bar")).toHaveCount(0);
+  await request.post(fixture + "/__qa/config", { data: { delay: 600 } });
+  await page.getByRole("button", { name: "Select all", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Selecting all…", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Search your library", exact: true })
+    .fill("Paddock");
+  await expect(page.locator(".results-line")).toContainText("250 assets");
+  await expect(page.locator(".selection-bar")).toHaveCount(0);
+  await request.post(fixture + "/__qa/config", { data: { delay: 0 } });
+  await page.getByRole("button", { name: "Select all", exact: true }).click();
+  await expect(page.locator(".selection-bar")).toContainText("250 selected");
+  await page
+    .getByRole("button", { name: "Archive selected", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Archive selected assets", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "1 assets were not changed",
+  );
+  await expect(page.locator(".selection-bar")).toContainText("1 selected");
+  await request.post(fixture + "/__qa/config", {
+    data: { lifecycleFailId: 0 },
+  });
+  await page
+    .getByRole("button", { name: "Retry remaining assets", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".results-line")).toContainText("0 assets");
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(page.locator(".results-line")).toContainText("250 assets");
+  await page.getByRole("button", { name: "Select all", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Restore selected", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Restore selected assets", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".results-line")).toContainText("0 assets");
+});
+
+test("admin bulk deletion requires explicit confirmation and removes only selected archived fixtures", async ({
+  page,
+  request,
+}) => {
+  await request.post(fixture + "/__qa/config", { data: { role: "admin" } });
+  const archived: number[] = [];
+  for (const name of ["bulk-delete-one.png", "bulk-delete-two.png"]) {
+    const uploaded = await request.post(
+      fixture + "/api/library/upload?size=3",
+      {
+        multipart: {
+          file: { name, mimeType: "image/png", buffer: Buffer.from("qa!") },
+        },
+      },
+    );
+    archived.push((await uploaded.json()).id);
+  }
+  await request.post(fixture + "/__qa/config", {
+    data: { archived, pending: [] },
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await page.getByRole("button", { name: "Select all", exact: true }).click();
+  await expect(page.locator(".selection-bar")).toContainText("2 selected");
+  await page
+    .getByRole("button", { name: "Delete selected permanently", exact: true })
+    .click();
+  const confirm = page.getByRole("button", {
+    name: "Permanently delete selected assets",
+    exact: true,
+  });
+  await expect(confirm).toBeDisabled();
+  await page
+    .getByLabel("Type DELETE to confirm", { exact: true })
+    .fill("DELETE");
+  await confirm.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".results-line")).toContainText("0 assets");
+  const live = await (await request.get(fixture + "/api/library")).json();
+  expect(live.total).toBe(1000);
+});
+
+test("metadata omits native keyword vocabularies and camera data but keeps Keywords - Other tags", async ({
+  page,
+}) => {
+  await library(page);
+  await page
+    .getByRole("button", { name: "View Race weekend 0002", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Keywords - Other");
+  await expect(dialog).toContainText("Circuit, Racing");
+  for (const text of [
+    "Keywords - Subject",
+    "Keywords - Emotion",
+    "Camera make / model",
+    "Boy, Girl",
+  ])
+    await expect(dialog).not.toContainText(text);
+  await page
+    .getByRole("button", { name: "Edit metadata", exact: true })
+    .click();
+  await expect(
+    page.getByRole("textbox", { name: "Keywords - Other", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Camera make / model", exact: true }),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: "docs/library-refinements/evidence/metadata.png",
+  });
+});
+
+test("collection deletion leaves media available and empty collections view stays empty", async ({
+  page,
+  request,
+}) => {
+  const created = await (
+    await request.post(fixture + "/api/collections", {
+      data: { name: "Delete only this collection", resourceIds: [1, 2] },
+    })
+  ).json();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Collections", exact: true }).click();
+  const card = page
+    .locator(".collection-card")
+    .filter({ hasText: "Delete only this collection" });
+  await card
+    .getByRole("button", { name: "Delete collection", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "All images and videos remain in the library",
+  );
+  await page
+    .getByLabel("Type the collection name to confirm", { exact: true })
+    .fill("Delete only this collection");
+  await page
+    .getByRole("button", { name: "Confirm collection deletion", exact: true })
+    .click();
+  await expect(card).toHaveCount(0);
+  expect((await request.get(fixture + "/api/library/1")).status()).toBe(200);
+  expect((await request.get(fixture + "/api/library/2")).status()).toBe(200);
+  expect(
+    (
+      await (await request.get(fixture + "/api/collections")).json()
+    ).collections.some((c: any) => c.ref === created.id),
+  ).toBe(false);
+  await page.route("**/api/collections", (route) =>
+    route.fulfill({ json: { collections: [] } }),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Collections", exact: true }).click();
+  await expect(
+    page.getByText("Create a collection to keep related media together.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator(".collection-card")).toHaveCount(0);
+});
+
+test("administrator staff MFA reset explains revocation and requires matching username", async ({
+  page,
+  request,
+}) => {
+  await request.post(fixture + "/__qa/config", { data: { role: "admin" } });
+  let reset = false;
+  await page.route("**/api/admin/users", (route) =>
+    route.fulfill({
+      json: {
+        users: [
+          {
+            id: "synthetic-target",
+            username: "editor-reset",
+            name: "Editor Reset",
+            role: "reviewer",
+            libraryAccess: true,
+            mfaEnabled: !reset,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/admin/users/synthetic-target/reset-mfa", (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      username: "editor-reset",
+    });
+    reset = true;
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Staff", exact: true }).click();
+  await page.getByRole("button", { name: "Reset MFA", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "They must register a new authenticator",
+  );
+  await expect(
+    page.getByRole("button", { name: "Confirm MFA reset", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByLabel("Type username editor-reset to confirm MFA reset", {
+      exact: true,
+    })
+    .fill("editor-reset");
+  await page
+    .getByRole("button", { name: "Confirm MFA reset", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Old authenticator removed",
+  );
+  expect(reset).toBe(true);
+});
 test.beforeEach(async ({ request, context }) => {
   const errors: string[] = [];
   runtimeErrors.set(context, errors);
@@ -17,8 +246,11 @@ test.beforeEach(async ({ request, context }) => {
       delay: 0,
       chunkDelay: 0,
       pending: [],
+      archived: [],
+      resetUploads: true,
       tagFailId: 0,
       resetTags: true,
+      lifecycleFailId: 0,
       storageUnavailable: false,
       storageUsedBytes: 640 * 1024 ** 3,
       publicDelay: 0,
@@ -55,6 +287,59 @@ async function visibleImagesReady(page: any) {
       .every((img) => img.complete && img.naturalWidth > 0),
   );
 }
+
+test("sidebar transfers and same-origin receiving pages work without connected apps", async ({
+  page,
+  request,
+}) => {
+  await page.route("**/api/auth/me", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        mediaUrl: "http://127.0.0.1:3210",
+        transferUrl: "http://127.0.0.1:3210/transfer",
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Media library", exact: true }),
+  ).toBeVisible();
+  await page.locator(".aia-sidebar").hover();
+  await expect(page.getByText("Connected apps", { exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Transfers", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Transfers", exact: true }),
+  ).toBeVisible();
+  await page.goto("/transfer");
+  await expect(page).toHaveURL("http://127.0.0.1:3210/transfer");
+  await expect(page).toHaveTitle("AIA Transfer");
+  await expect(
+    page.getByRole("heading", { name: "Transfers", exact: true }),
+  ).toBeVisible();
+  await page.locator(".aia-sidebar").hover();
+  await page.locator("a.sidebar-brand").click();
+  await expect(page).toHaveURL("http://127.0.0.1:3210/");
+  await expect(
+    page.getByRole("heading", { name: "Media library", exact: true }),
+  ).toBeVisible();
+  const created = await request.post(fixture + "/api/transfers", {
+    data: { title: "Synthetic same-origin receiver", resourceIds: [1] },
+  });
+  const transfer = (await created.json()).transfer;
+  await request.post(fixture + "/__qa/config", { data: { signedIn: false } });
+  await page.goto("/t/" + transfer.id);
+  await expect(
+    page.getByRole("link", { name: "Download", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Username", { exact: true })).toHaveCount(0);
+});
+
 async function library(page: any) {
   await page.goto("/");
   await expect(
@@ -258,9 +543,11 @@ test("collections create, rename, add, remove and share approved members", async
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
-test("library uploads appear immediately without a review or approval workflow", async ({
+test("administrator uploads publish directly and retain metadata editing", async ({
   page,
+  request,
 }) => {
+  await request.post(fixture + "/__qa/config", { data: { role: "admin" } });
   await library(page);
   await expect(
     page.getByRole("button", { name: "Review", exact: true }),
@@ -302,6 +589,128 @@ test("library uploads appear immediately without a review or approval workflow",
   await page.screenshot({
     path: "docs/unified-ui/evidence/regressions/library-upload-metadata-desktop.png",
   });
+});
+
+test("non-administrator uploads await approval, then can be archived, restored and permanently removed by an administrator", async ({
+  page,
+  request,
+}) => {
+  await library(page);
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Upload media", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "await administrator approval",
+  );
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "approval-fixture.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("synthetic image"),
+  });
+  await page
+    .getByRole("button", { name: "Upload to library", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: "View approval-fixture.png",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Pending approval", exact: true }),
+  ).toHaveCount(0);
+  await request.post(fixture + "/__qa/config", { data: { role: "admin" } });
+  await page.reload();
+  await page.locator(".aia-sidebar").hover();
+  await page
+    .getByRole("button", { name: "Pending approval", exact: true })
+    .click();
+  await page.mouse.move(700, 180);
+  await page
+    .getByRole("button", { name: "View approval-fixture.png", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Approve and publish", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("In library");
+  await page
+    .getByRole("button", { name: "Archive", exact: true })
+    .last()
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("Archived");
+  await page.keyboard.press("Escape");
+  await page.locator(".aia-sidebar").hover();
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await page.mouse.move(700, 180);
+  await page
+    .getByRole("button", { name: "View approval-fixture.png", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Restore to library", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("In library");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Archive", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Delete permanently", exact: true })
+    .click();
+  const label = page.getByLabel(/Type asset number/);
+  const id = await label.getAttribute("pattern");
+  await label.fill(id!);
+  await page
+    .getByRole("button", { name: "Confirm permanent deletion", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: "View approval-fixture.png",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+});
+
+test("administrator removes an invited account with username confirmation", async ({
+  page,
+  request,
+}) => {
+  await request.post(fixture + "/__qa/config", { data: { role: "admin" } });
+  await request.post(fixture + "/api/admin/users", {
+    data: {
+      username: "remove-browser-fixture",
+      name: "Remove browser fixture",
+      role: "marketer",
+      libraryAccess: false,
+    },
+  });
+  await library(page);
+  await page.locator(".aia-sidebar").hover();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Staff", exact: true }).click();
+  const row = page
+    .locator(".staff-row")
+    .filter({ hasText: "@remove-browser-fixture" });
+  await row
+    .getByRole("button", { name: "Remove account", exact: true })
+    .click();
+  await page
+    .getByLabel("Type username remove-browser-fixture to confirm")
+    .fill("wrong");
+  await page
+    .getByRole("button", { name: "Confirm account removal", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toContainText("username");
+  await page
+    .getByLabel("Type username remove-browser-fixture to confirm")
+    .fill("remove-browser-fixture");
+  await page
+    .getByRole("button", { name: "Confirm account removal", exact: true })
+    .click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toContainText("Account removed");
 });
 
 test("marketer and transfer-only navigation follow assigned capabilities", async ({

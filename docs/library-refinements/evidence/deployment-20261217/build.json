@@ -1,0 +1,27 @@
+{
+  "built": true,
+  "release": "lan-20261217-a02540c4",
+  "sourceSha256": "a02540c424c3c70acdec8f9348e6c6d097fb6ffb1dc8786397ca0e208437e276",
+  "preservedPermanentFiles": 58,
+  "images": [
+    {
+      "tags": [
+        "aia-media-api:lan-20261217-a02540c4"
+      ],
+      "id": "sha256:5527c35e4d259efdb0de33e81969473385fe76669e8221148d795ccd1c80bcc1"
+    },
+    {
+      "tags": [
+        "aia-media-web:lan-20261217-a02540c4"
+      ],
+      "id": "sha256:53ed6335f8a02cfffece8c567c02e533bbf6b2c6ebfad6585f1cb08877e73bde"
+    },
+    {
+      "tags": [
+        "aia-transfer-web:lan-20261217-a02540c4"
+      ],
+      "id": "sha256:5770971f20d3f286251318d76c9839e66b1d244536183a51fee992cdbbbc86bb"
+    }
+  ],
+  "runningServicesChanged": false
+}

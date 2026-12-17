@@ -1,0 +1,90 @@
+{
+  # Maintenance access stays inside the container. No TCP administration listener.
+  admin unix//config/admin.sock
+  auto_https disable_redirects
+  default_sni 192.168.250.80
+  servers {
+    protocols h1 h2
+    timeouts {
+      read_header 15s
+      idle 5m
+    }
+  }
+}
+
+(security) {
+  encode zstd gzip
+  header {
+    -Server
+    >X-Content-Type-Options nosniff
+    >Referrer-Policy no-referrer
+    >X-Frame-Options DENY
+    >Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  }
+  request_body {
+    max_size 22GB
+  }
+}
+
+(sni_guard) {
+  @wrong_sni expression {http.request.tls.server_name} != "" && {http.request.tls.server_name} != {host}
+  respond @wrong_sni 421
+}
+
+(api_routes) {
+  @engine path /api/uploadrequest* /uploadrequest* /setup* /auth/token /admin*
+  respond @engine 404
+  handle /api/* {
+    # Default Caddy handling discards untrusted incoming X-Forwarded-* values.
+    # Trust for a future CDN must be configured against its verified IP ranges.
+    reverse_proxy api:4100 {
+      header_up X-Forwarded-For {client_ip}
+      header_up -Forwarded
+      header_up -X-Real-IP
+      header_up -CF-Connecting-IP
+    }
+  }
+}
+
+# Empty for a hostname-only installation. The optional LAN compatibility
+# configuration preserves existing IP links during the domain transition.
+import /etc/caddy/compat.caddy
+
+https://{$AIA_MEDIA_HOST}:8443 {
+  import /etc/caddy/tls.caddy
+  import security
+  route {
+    import sni_guard
+    import api_routes
+    handle {
+      reverse_proxy media:3100 {
+        header_up -Forwarded
+        header_up -X-Real-IP
+        header_up -CF-Connecting-IP
+      }
+    }
+  }
+}
+
+https://{$AIA_TRANSFER_HOST}:8443 {
+  import /etc/caddy/tls.caddy
+  import security
+  route {
+    import sni_guard
+    import api_routes
+    handle {
+      reverse_proxy transfer:3101 {
+        header_up -Forwarded
+        header_up -X-Real-IP
+        header_up -CF-Connecting-IP
+      }
+    }
+  }
+}
+
+# A valid certificate for one app must never make arbitrary HTTP hosts routable.
+https://:8443 {
+  tls internal
+  import security
+  respond 421
+}

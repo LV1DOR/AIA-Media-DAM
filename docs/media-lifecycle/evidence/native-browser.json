@@ -1,0 +1,54 @@
+{
+  "scope": "Real browser, deployed NAS API and ResourceSpace, disposable fixtures only",
+  "origin": "https://95.93.2.254:8443",
+  "passed": true,
+  "roles": [
+    {
+      "role": "marketer",
+      "invitationMfa": true,
+      "pendingPrivate": true,
+      "publicationBypassBlocked": true,
+      "approvedDownloadExact": true,
+      "archiveReceiverDownloadBlocked": true,
+      "restore": true,
+      "permanentDeleteUi": true,
+      "accountRemovalUi": true,
+      "sessionAndInvitationInvalidated": true
+    },
+    {
+      "role": "reviewer",
+      "invitationMfa": true,
+      "pendingPrivate": true,
+      "publicationBypassBlocked": true,
+      "approvedDownloadExact": true,
+      "archiveReceiverDownloadBlocked": true,
+      "restore": true,
+      "permanentDeleteUi": true,
+      "accountRemovalUi": true,
+      "sessionAndInvitationInvalidated": true
+    }
+  ],
+  "fixtures": {
+    "users": [
+      {
+        "id": "9hIuEpGxYg4fzJ3hHyWx1MpgMhi7mSUa_wIL2oM_Fw8",
+        "username": "qa_install_ingress_89ea9f30_m"
+      },
+      {
+        "id": "eBAXcbnlIDOqqx33_2ANHznQGNT50mk055R55T61cC4",
+        "username": "qa_install_ingress_89ea9f30_r"
+      }
+    ],
+    "resources": [
+      46,
+      47
+    ],
+    "transfers": [
+      "ozYNtBn1Tt-aEXAbaVVXRksAF1iOeuRCiXPcCjd1_cQ",
+      "REeaTRlu09z4XKC4ZKTOY6H9rKh9phamwrjPbCT5Vjc"
+    ]
+  },
+  "sidebarAndSameOriginSession": true,
+  "pageErrors": 0,
+  "missingAssets": 0
+}

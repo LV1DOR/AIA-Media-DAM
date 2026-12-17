@@ -86,9 +86,20 @@ test("range selection follows displayed ordering and preserves selections on oth
     [101],
     null,
     false,
+    100,
   );
   assert.equal(capped.size, 100);
   assert.equal(capped.has(101), false);
+  assert.equal(
+    nextSelection(
+      new Set(Array.from({ length: 100 }, (_, i) => i + 1)),
+      101,
+      [101],
+      null,
+      false,
+    ).size,
+    101,
+  );
 });
 test("sorting is deterministic, page scoped and never mutates fetched assets", () => {
   const input = [

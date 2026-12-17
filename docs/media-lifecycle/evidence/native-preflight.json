@@ -1,0 +1,52 @@
+{
+  "at": "2026-11-16T16:49:14.672Z",
+  "scope": "New BFF in-memory registry and real native ResourceSpace; no deployed registry or original-media writes",
+  "previewDimensionsProjected": true,
+  "thmPreviewBytes": 8870,
+  "scrPreviewBytes": 218288,
+  "previewInventory": [
+    {
+      "id": 30,
+      "rendition": "scr",
+      "bytes": 218288,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 29,
+      "rendition": "scr",
+      "bytes": 180152,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 28,
+      "rendition": "scr",
+      "bytes": 31703,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 2,
+      "rendition": "pre",
+      "bytes": 65376,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 1,
+      "rendition": "scr",
+      "bytes": 10870,
+      "galleryMatchesDetailPreview": true
+    }
+  ],
+  "visibleCollectionMembershipProjected": true,
+  "nativeCreateRenameAddRemove": true,
+  "originalDetailStillAccessible": true,
+  "nativePendingApprovalArchivePermanentDelete": true,
+  "passed": true,
+  "testCollectionRemoved": true,
+  "release": "lan-20261116-48cd3776",
+  "sourceSha256": "48cd3776094806d7c64a58bfd1a548eb2a5cde2b4be38007f193e1df50a1f824",
+  "deployedRegistryMounted": false,
+  "identitySource": "Read-only deployed owner record",
+  "listenerOpened": false,
+  "permanentFilesUnchanged": true,
+  "permanentFilesChecked": 148
+}

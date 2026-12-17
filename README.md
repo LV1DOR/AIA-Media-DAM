@@ -12,10 +12,13 @@ AIA Media helps the team find the right shot, keep it organised and send it to s
 - **Find media quickly.** Search names, keywords, events and years, then narrow the results with filters. `MotoGP 2026` works in one search pill or as separate pills; capitalisation doesn't matter. Results must match all entered terms.
 - **Organise the library.** Add or remove tags directly from thumbnails, edit several selected items together and build collections for a project or event.
 - **Work with the originals.** Browse an infinitely scrolling grid, masonry or list, open a fullscreen preview and upload media through the same workspace. Offscreen thumbnails are released; a manual Load more option is available. Preview images stay separate from original downloads.
+- **Review and archive media.** Non-administrator library uploads await administrator approval. Browse the Archive to restore media; administrators can permanently delete archived files after confirmation.
 - **Share a selection.** Create an expiring link from library assets, add a password or download limit, and revoke it when needed.
 - **Send temporary files.** Upload a separate transfer without adding those files to the permanent library. Larger uploads support pause and resume.
 - **Download everything together.** Recipients can download individual files or one ZIP containing the full-quality originals. Files are never resized or recompressed as images. Duplicate filenames are kept with numbered suffixes.
 - **Invite the team.** An administrator creates an invitation link and sends it to the new member. They choose a password, add a profile photo and set up an authenticator before gaining access. Their photo then appears throughout the workspace.
+- **Manage staff access.** Administrators can disable an account or remove it after confirming its username. Removal revokes its transfer links and preserves library originals.
+- **Recover your password.** Choose Forgot password? on either sign-in page, enter your username and verify your authenticator code, then set a new password. Existing sessions and remembered browsers are signed out.
 - **Make the workspace yours.** Use light or charcoal dark mode. Administrators can manage the separate public photos shown behind the login and signup pages; private library images stay private.
 
 ## Animations and image quality
@@ -106,11 +109,14 @@ These checks support a review; they do not prove that a particular NAS deploymen
 
 ## Deployment and operating notes
 
-The current application is deployed on the NAS as `lan-20261109-3a1d86a2`. On the AIA network, open [Media](https://192.168.250.80:8443) or [Transfer](https://192.168.250.80:8444). The retained NAS `admin` account uses its existing password and authenticator; local demonstration credentials are separate. Create your permanent administrator through Settings > Staff.
+The current application is deployed on the NAS as `lan-20261115-f785d11b`. On the AIA network, open [Media](https://192.168.250.80:8443) or [Transfer](https://192.168.250.80:8444). The retained NAS `admin` account uses its existing password and authenticator; local demonstration credentials are separate. Create your permanent administrator through Settings > Staff.
 
 Committing or pushing source does **not** deploy it. Further production changes require a separate deployment step and verification of the native engines, HTTPS configuration and recovery path.
 
 - [Current status and evidence](STATUS.md)
+- [Hostname ingress, Cloudflare assessment and rollback](docs/public-ingress/REPORT.md)
+- [Temporary external IP testing and certificate trust](docs/external-ip/REPORT.md)
+- [Current Media root and shared-origin Transfer routing](docs/path-routing/REPORT.md)
 - [Staff guide](docs/operations/STAFF_GUIDE.md)
 - [IT runbook](docs/operations/IT_RUNBOOK.md)
 - [Deployment and rollback](FRONTEND_DEPLOYMENT.md)

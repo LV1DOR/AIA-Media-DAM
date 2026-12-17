@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { AnimationControls } from "@aia/ui/components/smooth-follower";
 import "./globals.css";
 export const metadata = {
   title: "AIA Transfer",
@@ -13,10 +12,7 @@ export default async function Layout({
   await connection();
   return (
     <html lang="en">
-      <body>
-        {children}
-        <AnimationControls />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

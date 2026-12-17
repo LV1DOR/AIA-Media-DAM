@@ -1,0 +1,6 @@
+# Merge with the persistent private overlay. Host publications stay as deployed.
+services:
+  api:
+    environment:
+      AIA_EXTERNAL_MEDIA_ORIGIN: https://95.93.2.254:8443
+      AIA_EXTERNAL_TRANSFER_ORIGIN: https://95.93.2.254:8443

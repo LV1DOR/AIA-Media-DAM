@@ -6,10 +6,12 @@ export function MfaChallenge({
   expiresAt,
   onBack,
   onSuccess,
+  purpose = "sign-in",
 }: {
   expiresAt: string;
   onBack: () => void;
   onSuccess: () => void;
+  purpose?: "sign-in" | "password-recovery";
 }) {
   const [code, setCode] = useState(""),
     [status, setStatus] = useState<CodeSlotsStatus>("idle"),
@@ -38,7 +40,12 @@ export function MfaChallenge({
     setError("");
     setStatus("idle");
     try {
-      await post("/auth/verify", { code: value });
+      await post(
+        purpose === "password-recovery"
+          ? "/auth/password-recovery/verify"
+          : "/auth/verify",
+        { code: value },
+      );
       if (!alive.current) return;
       setStatus("success");
       timer.current = setTimeout(onSuccess, 550);
@@ -61,8 +68,16 @@ export function MfaChallenge({
   }
   return (
     <div className="mfa-step">
-      <span className="section-label">SECURE SIGN-IN</span>
-      <h2>Two-factor authentication</h2>
+      <span className="section-label">
+        {purpose === "password-recovery"
+          ? "PASSWORD RECOVERY"
+          : "SECURE SIGN-IN"}
+      </span>
+      <h2>
+        {purpose === "password-recovery"
+          ? "Verify your authenticator"
+          : "Two-factor authentication"}
+      </h2>
       <p>Enter the six-digit code from your authenticator app.</p>
       <CodeSlots
         value={code}
@@ -82,7 +97,9 @@ export function MfaChallenge({
       {busy && status !== "success" && <p role="status">Verifying…</p>}
       {expired ? (
         <p role="alert">
-          This sign-in challenge has expired. Return to sign in.
+          {purpose === "password-recovery"
+            ? "Password recovery has expired. Start again."
+            : "This sign-in challenge has expired. Return to sign in."}
         </p>
       ) : (
         error && (
@@ -96,7 +113,7 @@ export function MfaChallenge({
         disabled={busy && status === "success"}
         onClick={onBack}
       >
-        Back to sign in
+        {purpose === "password-recovery" ? "Start again" : "Back to sign in"}
       </button>
       <p className="helper">
         Lost access to your authenticator? Contact your AIA administrator.

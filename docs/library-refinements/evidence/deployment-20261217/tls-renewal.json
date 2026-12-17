@@ -1,0 +1,9 @@
+{
+  "backup": "/volume1/docker/aia-media-ecosystem/.private/tls-reload-fix-20261217T150943Z",
+  "renewal": {
+    "renewed": true,
+    "certificate": "/volume1/docker/aia-media-ecosystem/.private/ingress-certificates/external-ip-20261114T232056Z/certificate.pem",
+    "details": "notAfter=Dec 24 15:09:43 2026 GMT\nsha256 Fingerprint=89:EF:95:B6:75:10:B9:6E:01:94:E1:69:90:DC:A8:8D:B7:82:35:38:39:2C:92:1C:74:31:7D:EB:33:8D:B9:14\n"
+  },
+  "scheduledScriptUpdated": true
+}

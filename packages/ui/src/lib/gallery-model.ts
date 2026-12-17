@@ -63,7 +63,7 @@ export function nextSelection(
   visible: number[],
   anchor: number | null,
   range: boolean,
-  limit = 100,
+  limit = Infinity,
 ) {
   const next = new Set(current),
     start = anchor === null ? -1 : visible.indexOf(anchor),

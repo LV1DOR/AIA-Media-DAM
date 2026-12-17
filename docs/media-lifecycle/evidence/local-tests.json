@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-11-16T16:58:29.168Z",
+  "node": "22.17.0",
+  "pnpm": "10.14.0",
+  "typecheckPassed": true,
+  "secretScanPassed": true,
+  "apiModelTests": {
+    "passed": 56,
+    "failed": 0,
+    "scope": "isolated fixtures"
+  },
+  "browser": {
+    "startTime": "2026-11-16T16:29:41.375Z",
+    "duration": 101008.57400000001,
+    "expected": 43,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0,
+    "scope": "optimized UI with isolated loopback fixtures; no real identities or media"
+  }
+}

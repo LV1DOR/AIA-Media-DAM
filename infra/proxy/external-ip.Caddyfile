@@ -1,0 +1,23 @@
+# Imported after the common security/SNI/API snippets.
+# Source access is unrestricted under the owner's temporary-testing decision.
+https://95.93.2.254:8443 {
+  import /etc/caddy/tls.caddy
+  import security
+  route {
+    import sni_guard
+    import api_routes
+    handle {
+      reverse_proxy media:3100 {
+        header_up -Forwarded
+        header_up -X-Real-IP
+        header_up -CF-Connecting-IP
+      }
+    }
+  }
+}
+
+https://:8444 {
+  import /etc/caddy/tls.caddy
+  import security
+  respond 421
+}

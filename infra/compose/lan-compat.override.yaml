@@ -1,0 +1,6 @@
+# Preserve existing LAN transfer links while the hostname entry point is piloted.
+# The corresponding Caddy IP routes also deny non-private peer addresses.
+services:
+  gateway:
+    ports:
+      - "${AIA_NAS_BIND:?Set the existing NAS LAN IP}:8444:8444/tcp"

@@ -11,10 +11,12 @@ try{
  if(input.action==='create-qa'){
   if(!input.username.startsWith('qa_install_')||existing||!store.get("SELECT id FROM users WHERE username='admin'")||typeof input.password!=='string'||input.password.length<20)throw new Error('QA account preconditions differ');
   const box=new SecretBox(process.env.AIA_MASTER_KEY);
-  store.run('INSERT INTO users(id,username,name,role,password_hash,rs_credentials) VALUES(?,?,?,?,?,?)',token(),input.username,'Synthetic installation QA','admin',await hashPassword(input.password),box.seal({user:process.env.AIA_RS_USER,key:process.env.AIA_RS_KEY}));
+  const owner=store.get("SELECT rs_credentials FROM users WHERE username='admin' AND disabled=0");
+  if(!owner?.rs_credentials)throw new Error('Owner native identity unavailable');
+  store.run('INSERT INTO users(id,username,name,role,password_hash,rs_credentials) VALUES(?,?,?,?,?,?)',token(),input.username,'Synthetic installation QA','admin',await hashPassword(input.password),owner.rs_credentials);
  }else if(input.action==='reset-mfa'){
   if(!existing)throw new Error('Staff account not found');
-  store.run('UPDATE users SET totp_secret=NULL,session_version=session_version+1 WHERE id=?',existing.id);store.run('DELETE FROM sessions WHERE user_id=?',existing.id);
+  store.run('UPDATE users SET totp_secret=NULL,mfa_required=1,session_version=session_version+1 WHERE id=?',existing.id);store.run('DELETE FROM sessions WHERE user_id=?',existing.id);store.run('DELETE FROM trusted_devices WHERE user_id=?',existing.id);store.run('DELETE FROM totp_steps WHERE user_id=?',existing.id);
  }else if(input.action==='reset-password'){
   if(!existing||typeof input.password!=='string'||input.password.length<14||input.password.length>128)throw new Error('Password reset preconditions differ');
   store.run('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?',await hashPassword(input.password),existing.id);store.run('DELETE FROM sessions WHERE user_id=?',existing.id);

@@ -7,13 +7,15 @@ import {
   Send,
   Plus,
   Settings,
-  ArrowUpRight,
+  Archive,
+  ClipboardCheck,
   ChevronsUpDown,
   UserCircle,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { StaffAvatar } from "../staff-avatar";
 import { StorageMeter } from "../storage-meter";
+import { AnimationControls } from "../smooth-follower";
 import type { Staff } from "@aia/contracts";
 import {
   Sidebar,
@@ -42,8 +44,6 @@ export function FilesSidebar({
   onNavigate,
   onCreate,
   onSettings,
-  mediaUrl,
-  transferUrl,
 }: {
   user: Staff;
   product: "media" | "transfer";
@@ -51,8 +51,6 @@ export function FilesSidebar({
   onNavigate: (value: string) => void;
   onCreate: () => void;
   onSettings: () => void;
-  mediaUrl: string;
-  transferUrl: string;
 }) {
   const { setOpenMobile, isMobile, setOpen } = useSidebar();
   const hovered = useRef(false),
@@ -64,6 +62,18 @@ export function FilesSidebar({
       ? [
           { label: "Library", value: "library", icon: Images },
           { label: "Collections", value: "collections", icon: FolderClosed },
+          ...(user.role === "admin"
+            ? [
+                {
+                  label: "Pending approval",
+                  value: "pending",
+                  icon: ClipboardCheck,
+                },
+              ]
+            : []),
+          ...(user.role !== "marketer"
+            ? [{ label: "Archive", value: "archive", icon: Archive }]
+            : []),
           { label: "Transfers", value: "transfers", icon: Send },
         ]
       : [{ label: "Transfers", value: "transfers", icon: Send }];
@@ -162,25 +172,11 @@ export function FilesSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        {product === "transfer" && (
-          <SidebarGroup className="mt-7 p-0">
-            <SidebarGroupLabel className="text-[10px] uppercase tracking-widest">
-              Connected apps
-            </SidebarGroupLabel>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Open Media">
-                  <a href={mediaUrl}>
-                    <ArrowUpRight className="size-4" />
-                    <span>AIA Media</span>
-                  </a>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroup>
-        )}
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border p-3">
+        <div className="group-data-[collapsible=icon]:hidden">
+          <AnimationControls />
+        </div>
         {user.role === "admin" && (
           <div className="group-data-[collapsible=icon]:hidden">
             <StorageMeter

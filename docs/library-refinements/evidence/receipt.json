@@ -1,0 +1,76 @@
+{
+  "reviewDate": "2026-12-13",
+  "scope": "Workspace implementation; no NAS deployment",
+  "node": "22.17.0",
+  "pnpm": "10.14.0",
+  "registrySchema": 8,
+  "validation": {
+    "apiAndModel": {
+      "passed": 64,
+      "failed": 0,
+      "log": ".local/library-refinements/api-tests.txt",
+      "nativeAdapters": "synthetic; actual API authentication and isolated SQLite registries"
+    },
+    "fixtureBrowser": {
+      "passed": 48,
+      "failed": 0,
+      "flaky": 0,
+      "commandExitCode": 0,
+      "report": "browser-results.json",
+      "syntheticMedia": true
+    },
+    "optimizedBuilds": {
+      "media": "passed",
+      "transfer": "passed",
+      "command": "pnpm test:browser includes fixture and normal production builds",
+      "exitCode": 0
+    },
+    "typecheck": "passed",
+    "formatCheck": "passed",
+    "secretScan": "passed",
+    "pythonSyntax": "passed",
+    "nativeNasIntegration": "not executed",
+    "phpRuntime": "not executed",
+    "httpsCookieTransport": "not executed",
+    "humanAcceptance": "open",
+    "selectionScale": {
+      "actualApiWithSyntheticNativePages": 10000,
+      "nativePages": 209,
+      "browserRequests": 1,
+      "unfinishedPendingPagesExcludedWithoutTruncation": true,
+      "filterAndRoleChecksPreserved": true
+    }
+  },
+  "preservation": {
+    "productionMediaChanged": false,
+    "productionIdentitiesChanged": false,
+    "durableReviewIdentityDirectoryTouched": false,
+    "masterKeyReset": false,
+    "nativePrivateDatabaseWrites": false,
+    "preexistingWorkspaceEditsRetained": true
+  },
+  "sourceSha256": {
+    "packages/contracts/src/index.ts": "3ee61eaed0e152449ab483d3093d17a02102916bb20e12f179b2d165a0f82daa",
+    "packages/ui/src/index.tsx": "cacdf51df3bcac97435ee69d3268a0f07504c525b65284ac5197654df74a92b4",
+    "packages/ui/src/lib/gallery-model.ts": "dd760c8bdadb3c6dd79035ebf5fb4a084d17ef51a47b08402b56967f480c6456",
+    "packages/ui/src/components/files/sidebar.tsx": "539f3e5c432a3a3971ee0a4f6af251c169aa2392dff23f5e4afc968d461d5bec",
+    "packages/ui/src/unified.css": "f5657969d8b1d82314d92d26c1e85a98ebc8f6b3651233b6475f97a6c38efa62",
+    "apps/media-web/app/layout.tsx": "8987b965bae94fa71696356eecf2577a0c8fb4157560d0fad63fffbb19e4d1b7",
+    "apps/transfer-web/app/layout.tsx": "a02c102391e0d70402433df105681e6b879c624bb196e85b1a58bcbe699bd470",
+    "services/transfer-api/src/app.ts": "54844ac21de901f96ded309734693802d6bafe4a9f8d5be96ccb0aa7ca2cb311",
+    "services/transfer-api/src/store.ts": "c01e1069ed3f58412a64d3811381433a2ea70a1feb7a111c347915050a00cf01",
+    "services/transfer-api/src/adapters.ts": "f3eaed06b843481f56b613d0f8c091737cb7e263325669af964457ad26f61825",
+    "services/resourcespace-plugin/aia_transfer/api/api_bindings.php": "85b4f27875321e01e582118b384ff90502535bf8f97a2dcc85e3e43cdde014b7",
+    "scripts/operations/operator.mjs": "73b2f0525c1d09afe2afdd8eabf112984ca47655f0b8dfaab6261729a78d5e65",
+    "scripts/operations/verify-registry-restore.py": "0b4cf6a0c9f6abca57b784d35db69bf695f889c1ef070fce31149d462c512d0a",
+    "scripts/deploy/promote-frontend-release.py": "1f92639ca5071cdff9b7245a0f89fb2ba8ca5bfe3f945eb6a5b9316e86a8e218",
+    "scripts/test/frontend-fixtures.mjs": "ce9ecfe10386183ce7058c4c57886c7b6aa16783ead842e58ecfcb21d57ad749",
+    "tests/library-refinements.test.ts": "a474bf8bdeb985ec77506c11345b5675374daf33cbaf592e9a7eb4d008978285",
+    "tests/browser/workflows.spec.ts": "4cfb7b397523ef3bae8ff67d2ffd9eb8b924f55421a4194f5b473e6a033e122b",
+    "tests/browser/cursor.spec.ts": "70866302c93ee967d32a967082914c65eb82655088354996e9a5bb5a74d7cc85",
+    "tests/browser/react-bits.spec.ts": "25fc9b14e5e94fb619be8fa10057cbdf9e669c88e81c628e5a63905c790db17b",
+    "tests/frontend.test.ts": "08cf3a328870a4e77ed37239a6e135f7265ec21139c048045ef06ccd20863e62",
+    "tests/security.test.ts": "c55f968552c5a310379804463fc817b605d03f91d94b5aa1c8abe0184f159869",
+    "tests/react-bits.test.ts": "1de5b3c70cf2f1f8303b2daf566452fcd4c20990dc4dd9871e6f8b898a87cf3e"
+  }
+}

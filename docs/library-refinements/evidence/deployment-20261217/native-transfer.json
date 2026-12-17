@@ -1,0 +1,34 @@
+{
+  "scope": "Deployed NAS proxy/API and native engines, synthetic payloads",
+  "startedAt": "2026-12-17T15:18:30.215Z",
+  "passed": true,
+  "enrollmentOtpReplayDenied": true,
+  "passwordMfaAndCookieFlags": true,
+  "nativeBrowseAndPreview": true,
+  "nativeLibraryUploadDownloadAndRange": true,
+  "invitationMfaSingleUseAndPermissions": true,
+  "confirmedResumeOffset": 33554432,
+  "uploadMiBPerSecond": 59.9,
+  "nativeLibraryShareAndIndependentRevocation": true,
+  "syntheticExpiredRecordEnforced": true,
+  "largeTransfer": {
+    "bytes": 134217728,
+    "chunkBytes": 16777216,
+    "exactSha256": "d56063286e6421a6e078d99dd448bcddbbe87cb5368b1032e00928722ada866d",
+    "passwordEnforced": true,
+    "resumeVerified": true,
+    "rangeVerified": true,
+    "zipStreamVerified": true,
+    "cachedLinkDeniedAfterRevoke": true
+  },
+  "fixtureAssetRemoved": true,
+  "fixtureInviteeRemoved": true,
+  "fixtureAsset": 57,
+  "fixtureTransfers": [
+    "7R2g7PEeoqPZA7NfDtPkxnypylzbHm50gJyl6BQYeDQ",
+    "Gfjhxu0NgGNCWLkE5Ta6vrGOzqaJsDmWsKUwbz9u84U"
+  ],
+  "fixtureUsername": "qa_install_ingress_4909c258",
+  "fixtureInvitedUsername": "qa_install_ingress_4909c258_invited",
+  "finishedAt": "2026-12-17T15:18:45.022Z"
+}

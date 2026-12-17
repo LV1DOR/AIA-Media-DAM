@@ -37,6 +37,7 @@ const instance = await createApp(
   { rs: source },
 );
 let created: number | undefined,
+  uploadedFixture: number | undefined,
   session = "";
 const send = (method: "GET" | "POST", url: string, payload?: unknown) =>
   instance.app.inject({
@@ -177,8 +178,99 @@ try {
   report.originalDetailStillAccessible =
     (await send("GET", "/api/library/" + asset.id)).statusCode === 200;
   assert.equal(report.originalDetailStillAccessible, true);
+  const deletedCollection = await send(
+    "POST",
+    `/api/collections/${created}/delete`,
+    {
+      name: name + " renamed",
+    },
+  );
+  assert.equal(deletedCollection.statusCode, 200, deletedCollection.body);
+  const collectionsAfter = await send("GET", "/api/collections");
+  assert.ok(
+    !collectionsAfter
+      .json()
+      .collections.some((c: any) => Number(c.ref) === created),
+  );
+  assert.equal((await send("GET", "/api/library/" + asset.id)).statusCode, 200);
+  report.nativeCollectionDeletionPreservesMedia = true;
+  report.testCollectionRemoved = true;
+  created = undefined;
+  const owner = instance.store.get<{ id: string }>(
+    "SELECT id FROM users WHERE username='admin'",
+  )!.id;
+  uploadedFixture = await source.upload(
+    identity,
+    "qa_install_ingress_" + randomBytes(8).toString("hex") + ".png",
+    new Blob(
+      [
+        readFileSync(
+          new URL("../../tests/fixtures/profile.png", import.meta.url),
+        ),
+      ],
+      { type: "image/png" },
+    ),
+    1,
+    -1,
+    (id) => {
+      instance.store.run(
+        "INSERT INTO media_uploads(resource_id,uploader) VALUES(?,?)",
+        id,
+        owner,
+      );
+    },
+  );
+  instance.store.run(
+    "UPDATE media_uploads SET ready=1 WHERE resource_id=?",
+    uploadedFixture,
+  );
+  assert.equal(
+    (await source.detail(identity, uploadedFixture)).asset.state,
+    -1,
+  );
+  instance.store.run("UPDATE users SET role='reviewer' WHERE id=?", owner);
+  assert.equal(
+    (await send("POST", `/api/library/${uploadedFixture}/state`, { state: 0 }))
+      .statusCode,
+    403,
+  );
+  instance.store.run("UPDATE users SET role='admin' WHERE id=?", owner);
+  const approve = await send("POST", `/api/library/${uploadedFixture}/state`, {
+    state: 0,
+  });
+  assert.equal(approve.statusCode, 200, approve.body);
+  const archive = await send("POST", `/api/library/${uploadedFixture}/state`, {
+    state: 2,
+  });
+  assert.equal(archive.statusCode, 200, archive.body);
+  const deleted = await send("POST", `/api/library/${uploadedFixture}/delete`, {
+    resourceId: uploadedFixture,
+  });
+  assert.equal(deleted.statusCode, 200, deleted.body);
+  await assert.rejects(() =>
+    source.call(identity, "get_resource_data", {
+      resource: String(uploadedFixture),
+    }),
+  );
+  report.nativePendingApprovalArchivePermanentDelete = true;
+  uploadedFixture = undefined;
   report.passed = true;
 } finally {
+  if (uploadedFixture) {
+    const row = await source.call<{ archive: number }>(
+      identity,
+      "get_resource_data",
+      { resource: String(uploadedFixture) },
+    );
+    if (Number(row.archive) !== 2)
+      await source.call(identity, "put_resource_data", {
+        resource: String(uploadedFixture),
+        data: JSON.stringify({ archive: 2 }),
+      });
+    await source.call(identity, "aia_media_delete_archived", {
+      resource: String(uploadedFixture),
+    });
+  }
   if (created) {
     await source.call(identity, "delete_collection", { ref: String(created) });
     const remaining = await source.call<{ ref: number }[]>(

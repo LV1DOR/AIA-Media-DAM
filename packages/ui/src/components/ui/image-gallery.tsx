@@ -181,10 +181,12 @@ export function ImageGallery({
                 Edit tags
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => onShare([asset])}>
-              <Send />
-              Share
-            </DropdownMenuItem>
+            {asset.state === 0 && (
+              <DropdownMenuItem onClick={() => onShare([asset])}>
+                <Send />
+                Share
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild>
               <a href={"/api/library/" + asset.id + "/download"}>
                 <Download />

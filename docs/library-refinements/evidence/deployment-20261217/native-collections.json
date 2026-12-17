@@ -1,0 +1,17 @@
+{
+  "checked": 2,
+  "identities": [
+    {
+      "approved": 0,
+      "nativeCollections": 1,
+      "protectedDefaults": 1,
+      "workspaceCollections": 0
+    },
+    {
+      "approved": 0,
+      "nativeCollections": 1,
+      "protectedDefaults": 1,
+      "workspaceCollections": 0
+    }
+  ]
+}

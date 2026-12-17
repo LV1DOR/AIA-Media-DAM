@@ -27,7 +27,7 @@ connection=sqlite3.connect('file:'+str(registry)+'?mode=ro',uri=True)
 if connection.execute("SELECT count(*) FROM transfers WHERE state='draft'").fetchone()[0] or connection.execute('SELECT count(*) FROM files WHERE finalizing=1').fetchone()[0]:raise SystemExit('An upload/finalization is in progress; defer rollout')
 schema=connection.execute('SELECT version FROM schema_version').fetchone()[0]
 expected_schema=p.get('expectedRegistrySchema',schema)
-if type(expected_schema) is not int or not schema<=expected_schema<=6:raise SystemExit('Unapproved registry migration')
+if type(expected_schema) is not int or not schema<=expected_schema<=9:raise SystemExit('Unapproved registry migration')
 def capture_table(db,table,where='1',params=()):
  columns=[row[1] for row in db.execute('PRAGMA table_info('+table+')')]
  quoted=','.join('"'+name.replace('"','""')+'"' for name in columns)
@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory(prefix=p['release']+'-checkpoint-',dir=private)
 checkpoint_sha=hashlib.file_digest(checkpoint.open('rb'),'sha256').hexdigest()
 def compose(directory,tag):
  env=dict(os.environ,AIA_RELEASE=tag)
- subprocess.run(['docker','compose','--env-file',str(compose_env),'-f',str(directory/'infra/compose/compose.yaml'),'-f',str(directory/'infra/compose/ingress.override.yaml'),'up','-d','--no-deps','--no-build','api','media','transfer'],env=env,check=True,timeout=120,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ subprocess.run(['docker','compose','--env-file',str(compose_env),'-f',str(directory/'infra/compose/compose.yaml'),'-f',str(private/'ingress.override.yaml'),'up','-d','--no-deps','--no-build','api','media','transfer'],env=env,check=True,timeout=120,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 def wait_healthy():
  for attempt in range(60):
   rows=json.loads(subprocess.check_output(['docker','inspect','aia-media-api','aia-media-web','aia-transfer-web']))

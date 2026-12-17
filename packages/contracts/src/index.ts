@@ -34,6 +34,21 @@ export type Field = {
   value: string;
   type: number;
 };
+// Deliberate editorial fields only. Native technical/AI vocabularies remain
+// preserved in ResourceSpace but are not part of this application's editor.
+export const isEditorialField = (field: Pick<Field, "name">) =>
+  [
+    "title",
+    "caption",
+    "date",
+    "year",
+    "event89",
+    "championship",
+    "credit",
+    "copyright",
+    "notes",
+    "keywords",
+  ].includes(field.name);
 export type TransferFile = {
   id: string;
   name: string;
