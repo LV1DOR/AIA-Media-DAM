@@ -24,9 +24,9 @@ The welcome badge uses the required, privately stored Profile photo (JPEG/PNG/We
 
 [16 November implementation, validation and rollback](../media-lifecycle/DEPLOYMENT.md).
 
-## Candidate update (not yet deployed)
+## Deployed library and account controls
 
-The [13 December candidate](../library-refinements/REVIEW.md) adds **Select all** across all matching pages, **Archive selected**, **Restore selected**, and administrator-only **Delete selected permanently** from Archive after typing `DELETE`. Failed bulk targets remain selected for retry. Sharing remains limited to 100 assets per transfer.
+The [17 December deployment](../library-refinements/DEPLOYMENT.md) includes **Select all** across all matching pages, **Archive selected**, **Restore selected**, and administrator-only **Delete selected permanently** from Archive after typing `DELETE`. Failed bulk targets remain selected for retry. Sharing remains limited to 100 assets per transfer.
 
 Metadata keeps useful editorial fields and **Keywords - Other**, your custom tags. Built-in subject/emotion keywords and camera data are hidden. Collections appear only when created/shared explicitly; **Delete collection** removes the collection while retaining every image/video. The **Animations** toggle is inside the sidebar (expand the desktop rail or open the mobile menu).
 
@@ -37,3 +37,11 @@ After one successful authenticator check, the browser is remembered for 90 days.
 Administrators can use Settings -> Account -> Reset my MFA, or Settings -> Staff -> Reset MFA for another active account. Confirm the username, sign in again and register a new authenticator. Reset invalidates the old setup, sessions and remembered browsers and requires fresh enrollment.
 
 The animation control is in the sidebar after login and in the bottom-right corner on sign-in/enrollment screens. Collections starts empty for new users; Delete collection removes the collection only and keeps media. Internal protected ResourceSpace defaults remain hidden. Select all includes unloaded matching pages; use Archive selected, then restore or confirm permanent deletion from Archive. See [deployment and rollback](../library-refinements/DEPLOYMENT.md).
+
+## Forgotten password
+
+On either sign-in page, choose **Forgot password?**, enter your username, then enter a current six-digit code from your existing authenticator. Choose and confirm a new password. The same password rules apply as during invitation setup. Each recovery step expires after five minutes; too many attempts require waiting before trying again.
+
+After **Password updated**, choose **Back to sign in** and use the new password with a fresh authenticator code. Wait for the next code if the current one was used for recovery. Your authenticator stays enrolled. All previous sessions and remembered browsers are revoked, so other devices must sign in again.
+
+If the authenticator is lost, contact an administrator through the approved recovery process. Password recovery does not reset or replace the authenticator. Pending invitations, disabled accounts and accounts awaiting authenticator enrollment cannot use this flow. [Deployment, tests and rollback](../password-recovery/DEPLOYMENT.md).

@@ -1,0 +1,108 @@
+{
+  "checkedAt": "2026-12-17T16:01:31.987478+00:00",
+  "release": "lan-20261217-eec11abb",
+  "registrySchema": 9,
+  "registryIntegrity": "ok",
+  "foreignKeyViolations": 0,
+  "accounts": 5,
+  "disposableAccountsRemaining": 0,
+  "trackedUploadsRemaining": 1,
+  "permanentFilesChecked": 58,
+  "permanentFilesUnchanged": true,
+  "nativeEnginesAndGatewayUnchanged": true,
+  "services": [
+    {
+      "name": "aia-media-api",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "aia-media-web",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "aia-transfer-web",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "resourcespace",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "resourcespace-db",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "aia-media-gokapi",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "aia-media-gateway",
+      "running": true,
+      "health": null
+    }
+  ],
+  "ports": [
+    {
+      "name": "aia-media-api",
+      "bindings": {}
+    },
+    {
+      "name": "aia-media-web",
+      "bindings": {}
+    },
+    {
+      "name": "aia-transfer-web",
+      "bindings": {}
+    },
+    {
+      "name": "resourcespace",
+      "bindings": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8088"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resourcespace-db",
+      "bindings": {}
+    },
+    {
+      "name": "aia-media-gokapi",
+      "bindings": {}
+    },
+    {
+      "name": "aia-media-gateway",
+      "bindings": {
+        "8443/tcp": [
+          {
+            "HostIp": "192.168.250.80",
+            "HostPort": "8443"
+          }
+        ],
+        "8444/tcp": [
+          {
+            "HostIp": "192.168.250.80",
+            "HostPort": "8444"
+          }
+        ]
+      }
+    }
+  ],
+  "pluginBackupExists": true,
+  "encryptedRegistryCheckpointExists": true,
+  "existingUserSecurityUnchanged": true,
+  "existingUsersForcedToEnroll": 0,
+  "fixtureUploadRowsRemaining": 0,
+  "encryptedRegistryCheckpointSha256": "6ffe281309fc2ac9fbd49179e17efe43688448a135186f85a017b73b0e41752f",
+  "encryptedRegistryCheckpointVerified": true,
+  "passed": true
+}

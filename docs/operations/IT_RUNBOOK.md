@@ -1,5 +1,9 @@
 # NAS operations and recovery
 
+Current application release, 17 December 2026: **`lan-20261217-eec11abb`**, source **`8936a20`**, additive registry schema **9**. [Password-recovery deployment and rollback](../password-recovery/DEPLOYMENT.md) supersedes the older schema/rollback references below. Public IP testing is active through the owner's existing Check Point rule at `https://95.93.2.254:8443`: Media `/`, Transfer `/transfer`, invitation `/join`, anonymous receiving `/t/<id>`. This task did not change Check Point or expose new ports. The original LAN listeners and private CA remain in use.
+
+Self-service **Forgot password?** requires the username and an already-enrolled authenticator. It preserves MFA and revokes sessions and remembered devices. Lost-MFA recovery still uses an approved administrator/operator procedure. Recovery attempt counters survive API restarts; unfinished five-minute recovery capabilities do not. Normal sign-in is not locked by recovery attempts. See [ADR 005](../decisions/ADR-005-AUTHENTICATOR-PASSWORD-RECOVERY.md).
+
 Owner-authorized LAN installation, 8 November 2026. Root: `/volume1/docker/aia-media-ecosystem`, mode 0700. Its `current` symlink selects an immutable source release. Runtime secrets live in `.private/app.env`, mode 0600; registry envelopes require the same `AIA_MASTER_KEY` after restore. Do not regenerate it over existing data. Operator SSH is `IT@192.168.250.80`, pinned host key recorded in the P0 inventory. Credentials belong in the private handover, never command arguments or Git.
 
 ## Service operations

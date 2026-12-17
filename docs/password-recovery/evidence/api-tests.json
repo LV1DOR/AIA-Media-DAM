@@ -1,0 +1,19 @@
+{
+  "scope": "Isolated API/model fixtures; no production identity reset",
+  "tests": 70,
+  "passed": 70,
+  "failed": 0,
+  "skipped": 0,
+  "modelCoverage": [
+    "Recovery requires an enabled fully enrolled identity",
+    "Generic unknown/disabled/pending/unenrolled responses",
+    "Persistent account attempt budget across challenges, IPs and restart",
+    "Per-IP rate limiting and per-challenge attempts",
+    "Five-minute expiry and security binding",
+    "Current-code validation and persisted TOTP replay rejection",
+    "Single-use reset grant and concurrent claim exclusion",
+    "Password policy, confirmation and cross-origin checks",
+    "Old password/session/device/challenge revocation",
+    "Both non-administrator roles; role, authenticator and native mapping preservation"
+  ]
+}

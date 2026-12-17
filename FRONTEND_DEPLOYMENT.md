@@ -1,5 +1,11 @@
 # Frontend deployment and rollback review
 
+## 17 December - authenticator-based password recovery
+
+Current release **`lan-20261217-eec11abb`**, exact application source commit **`8936a2087fa2f25a63905212bcecc4a2d6cb6c7b`**, is deployed and healthy. Media and Transfer sign-in pages provide username/authenticator password recovery, with explicit sign-in afterward and revocation of previous sessions and remembered devices. Schema 9 adds recovery attempt counters. All 70 API/model tests, 49 optimized fixture browser workflows, native preflight, live public recovery acceptance and strict public/LAN HTTPS checks pass. Five original accounts/security records and 58 permanent files are preserved. [Full report, testing and rollback](docs/password-recovery/DEPLOYMENT.md).
+
+The immediate rollback is **`lan-20261217-a02540c4`** using the live registry and original master key. This removes self-service password recovery but retains passwords already changed through it. Do not restore an older identity checkpoint for an application rollback. The encrypted pre-promotion checkpoint was authenticated-decrypted and SQLite-checked in memory; no live restore was performed.
+
 ## 17 December - library controls and authenticator reset
 
 Current release **`lan-20261217-a02540c4`** is deployed with schema 8 and coordinated native collection bindings. Authenticator reset with forced re-enrollment, collection-only deletion/empty defaults, sidebar motion controls and bulk media actions passed actual public-browser checks. All 64 API/model tests, 48 fixture browser workflows, native collection/lifecycle preflight and 128 MiB transfer regression checks pass. Five current original accounts/security records and 58 permanent files were preserved. Static TLS reload maintenance was corrected; public/LAN CA-verified HTTPS passes. [Full evidence, instructions and rollback](docs/library-refinements/DEPLOYMENT.md).

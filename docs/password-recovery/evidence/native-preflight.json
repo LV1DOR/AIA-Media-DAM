@@ -1,0 +1,59 @@
+{
+  "at": "2026-12-17T15:56:35.344Z",
+  "scope": "New BFF in-memory registry and real native ResourceSpace; no deployed registry or original-media writes",
+  "previewDimensionsProjected": true,
+  "thmPreviewBytes": 10783,
+  "scrPreviewBytes": 63817,
+  "previewInventory": [
+    {
+      "id": 49,
+      "rendition": "pre",
+      "bytes": 63817,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 30,
+      "rendition": "scr",
+      "bytes": 218288,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 29,
+      "rendition": "scr",
+      "bytes": 180152,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 28,
+      "rendition": "scr",
+      "bytes": 31703,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 2,
+      "rendition": "pre",
+      "bytes": 65376,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 1,
+      "rendition": "scr",
+      "bytes": 10870,
+      "galleryMatchesDetailPreview": true
+    }
+  ],
+  "visibleCollectionMembershipProjected": true,
+  "nativeCreateRenameAddRemove": true,
+  "originalDetailStillAccessible": true,
+  "nativeCollectionDeletionPreservesMedia": true,
+  "testCollectionRemoved": true,
+  "nativePendingApprovalArchivePermanentDelete": true,
+  "passed": true,
+  "release": "lan-20261217-eec11abb",
+  "sourceSha256": "eec11abb0d9b96f0d4350af1f7ca6874ec70a2a13ba2896d61fd94e4cb88ed43",
+  "deployedRegistryMounted": false,
+  "identitySource": "Read-only deployed owner record",
+  "listenerOpened": false,
+  "permanentFilesUnchanged": true,
+  "permanentFilesChecked": 58
+}

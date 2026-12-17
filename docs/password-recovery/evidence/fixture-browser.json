@@ -1,0 +1,403 @@
+{
+  "scope": "Isolated optimized-build browser fixtures; not native or human acceptance",
+  "startTime": "2026-12-17T15:53:27.956Z",
+  "duration": 111398.48300000001,
+  "expected": 49,
+  "skipped": 0,
+  "unexpected": 0,
+  "flaky": 0,
+  "workflows": [
+    {
+      "file": "component-polish.spec.ts",
+      "title": "sidebar hover, centered rail icons and stable settings across tabs",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "component-polish.spec.ts",
+      "title": "morphing chips drive actual library filtering and can be removed",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "component-polish.spec.ts",
+      "title": "search combines MotoGP and year, matches keyword casing and exposes the quick tag button",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "component-polish.spec.ts",
+      "title": "attachment selection stays idle, nested preview restores focus and retry skips completed uploads",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "component-polish.spec.ts",
+      "title": "infinite scrolling releases offscreen images, preserves selection and resets on search",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "component-polish.spec.ts",
+      "title": "a failed infinite-scroll request retries without discarding existing items",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "component-polish.spec.ts",
+      "title": "changing search during a slow next group cannot append stale results",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "component-polish.spec.ts",
+      "title": "Download all uses a local variable font and reacts to pointer proximity",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "cursor.spec.ts",
+      "title": "animation setting uses the sidebar after login and the bottom corner before login",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "cursor.spec.ts",
+      "title": "smooth follower tracks mouse, expands on dynamic controls and stays above dialogs without intercepting clicks",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "cursor.spec.ts",
+      "title": "cursor exists only after completed login, stops with animations and disappears on logout",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "cursor.spec.ts",
+      "title": "touch devices keep the native interaction without a follower",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "react-bits.spec.ts",
+      "title": "Media and Transfer login recover a password only after authenticator verification",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "react-bits.spec.ts",
+      "title": "receiver glass, timestamp countdown, refresh, download, mobile and zero state",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "react-bits.spec.ts",
+      "title": "administrator invitation remains plain and handles creation failure",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "react-bits.spec.ts",
+      "title": "recipient completes password and MFA, real chosen photo composes badge, static fallback and navigation",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "react-bits.spec.ts",
+      "title": "WebGL lanyard loads generated faces and supports pointer interaction",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "react-bits.spec.ts",
+      "title": "3D lanyard is always enabled and independent of the background and cursor toggle",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "react-bits.spec.ts",
+      "title": "no WebGL, unavailable gallery, mobile and inactive invitation fall back cleanly",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "react-bits.spec.ts",
+      "title": "password verification precedes MFA, rejected paste clears and server-confirmed success signs in",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "select all reaches unloaded matching assets, bulk archive retries only failures, and respects changed searches",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "admin bulk deletion requires explicit confirmation and removes only selected archived fixtures",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "metadata omits native keyword vocabularies and camera data but keeps Keywords - Other tags",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "collection deletion leaves media available and empty collections view stays empty",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "administrator staff MFA reset explains revocation and requires matching username",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "sidebar transfers and same-origin receiving pages work without connected apps",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "gallery modes, native filters, range selection, paging and details",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "viewer keyboard navigation, zoom and focus dismissal",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "collections create, rename, add, remove and share approved members",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "administrator uploads publish directly and retain metadata editing",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "non-administrator uploads await approval, then can be archived, restored and permanently removed by an administrator",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "administrator removes an invited account with username confirmation",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "marketer and transfer-only navigation follow assigned capabilities",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "empty, source-error, skeleton and broken preview states",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "responsive gallery and sidebar 1440",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "responsive gallery and sidebar 768",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "responsive gallery and sidebar 390",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "library share password, history and revoke remain connected",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "standalone temporary upload pauses and resumes without DAM requests",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "theme preference persists and retained share surfaces remain readable",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "selection mode toggles full cards, preserves nested viewer actions and exits clearly",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "tag popover and bulk add/remove handle native-style partial failures and retries",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "unified visual review 1440: library, tags, storage, transfers and receiver",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "unified visual review 768: library, tags, storage, transfers and receiver",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "unified visual review 390: library, tags, storage, transfers and receiver",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "receiver invalid, expired, normal and slow-network states stay scoped",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "10k assets: infinite scrolling stays bounded and keyboard/reduced motion work",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "receiver download all requests one ZIP; storage refresh and unavailable are honest",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    },
+    {
+      "file": "workflows.spec.ts",
+      "title": "high-density gallery uses screen previews without requesting originals",
+      "passed": true,
+      "results": [
+        "expected"
+      ]
+    }
+  ]
+}

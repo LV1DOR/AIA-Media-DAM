@@ -1,0 +1,12 @@
+{
+  "authenticatedDecryption": true,
+  "registryIntegrity": "ok",
+  "foreignKeyViolations": 0,
+  "schemaBefore": 8,
+  "accounts": 5,
+  "existingUserDigestMatches": true,
+  "composeEnvironmentPresent": true,
+  "isolatedInMemoryOnly": true,
+  "walHeaderAdaptedForInMemoryInspection": true,
+  "passed": true
+}

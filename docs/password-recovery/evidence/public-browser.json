@@ -1,0 +1,12 @@
+{
+  "scope": "Actual public IP and deployed NAS API; disposable account only",
+  "passed": true,
+  "consumedOtpRejected": true,
+  "noImplicitLoginAndSingleUseGrant": true,
+  "oldPasswordSessionsDevicesAndChallengesInvalidated": true,
+  "newPasswordAndExistingAuthenticatorLogin": true,
+  "sharedOriginSessionPreserved": true,
+  "unknownAccountFailsGenerically": true,
+  "pageErrors": 0,
+  "missingAssets": 0
+}
