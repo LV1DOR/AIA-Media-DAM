@@ -20,6 +20,7 @@
     "scan:secrets": "node scripts/test/scan-secrets.mjs",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,mjs,json}\" \"packages/**/*.{ts,tsx,css,json}\" \"services/transfer-api/**/*.{ts,json}\" \"tests/**/*.ts\" \"playwright.config.ts\"",
     "test:browser": "node scripts/test/run-browser.mjs",
+    "capture:branding": "node scripts/test/capture-branding.mjs",
     "test:performance": "tsx scripts/test/frontend-performance.mts",
     "preview:review": "node scripts/dev/unified-preview.mjs"
   },

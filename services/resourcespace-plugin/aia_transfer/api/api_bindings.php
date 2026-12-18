@@ -59,7 +59,8 @@ function api_aia_media_collections(): array
         get_user_collections($userref, '', 'name', 'ASC', -1, false),
         static fn($c) => empty($c['cant_delete']) && !str_starts_with((string) $c['name'], '[AIA Transfer]')
     ));
-    return array_map(static fn($c) => ['ref' => (int) $c['ref'], 'name' => (string) $c['name']], $collections);
+    return array_map(static fn($c) => ['ref' => (int) $c['ref'], 'name' => (string) $c['name'],
+        'writable' => collection_writeable((int) $c['ref'])], $collections);
 }
 
 function api_aia_media_delete_collection(int $collection): array
@@ -75,6 +76,41 @@ function api_aia_media_delete_collection(int $collection): array
     // Deletes only the collection and memberships, never its resources.
     delete_collection($collection);
     return ['deleted' => get_collection($collection) === false];
+}
+
+/** Newly created Externo upload folders are privately attached to the AIA
+ * administrators selected by the BFF, not converted to public collections. */
+function api_aia_media_share_for_review(int $collection, string $users): array
+{
+    global $userref;
+    $data = get_collection($collection);
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || is_anonymous_user()
+        || !$data || (int) $data['user'] !== (int) $userref
+        || !empty($data['cant_delete']) || !collection_writeable($collection)
+        || str_starts_with((string) $data['name'], '[AIA Transfer]')
+        || strlen($users) > 16000) {
+        return aia_transfer_error('Review folder sharing is not permitted');
+    }
+    $targets = [];
+    foreach (array_unique(explode(',', $users)) as $username) {
+        if (!preg_match('/^[a-zA-Z0-9._-]{1,120}$/D', $username)) { return aia_transfer_error('Invalid review identity', 400); }
+        $ref = get_user_by_username($username);
+        $target = $ref ? get_user($ref) : false;
+        if (!$target || (int) $target['approved'] !== 1) { return aia_transfer_error('Review identity unavailable', 409); }
+        $targets[] = (int) $ref;
+    }
+    if (!$targets) { return aia_transfer_error('A review identity is required', 409); }
+    if (empty($data['allow_changes']) && save_collection($collection, ['allow_changes' => 1]) !== true) {
+        return aia_transfer_error('Review folder sharing was refused');
+    }
+    foreach ($targets as $target) {
+        $existing = get_user_collections($target, '', 'name', 'ASC', -1, false);
+        if (!in_array($collection, array_map(static fn($c) => (int) $c['ref'], $existing), true)
+            && add_collection($target, $collection) !== true) {
+            return aia_transfer_error('Review folder sharing failed', 409);
+        }
+    }
+    return ['shared' => true];
 }
 
 function aia_transfer_owned_collection(int $collection): bool

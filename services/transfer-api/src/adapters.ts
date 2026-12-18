@@ -231,7 +231,8 @@ export class ResourceSpace {
         value: name,
       });
       // Keep incomplete uploads private until file processing and metadata finish.
-      // Only administrators publish directly. Other completed files await approval.
+      // Application policy chooses direct publication for administrators and
+      // Marketing; Externo submissions stay pending until approval.
       if (state === 0) {
         const published = await this.call(who, "put_resource_data", {
           resource: String(id),

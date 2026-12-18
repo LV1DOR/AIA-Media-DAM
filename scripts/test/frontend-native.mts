@@ -37,6 +37,7 @@ const instance = await createApp(
   { rs: source },
 );
 let created: number | undefined,
+  nested: number | undefined,
   uploadedFixture: number | undefined,
   session = "";
 const send = (method: "GET" | "POST", url: string, payload?: unknown) =>
@@ -178,6 +179,50 @@ try {
   report.originalDetailStillAccessible =
     (await send("GET", "/api/library/" + asset.id)).statusCode === 200;
   assert.equal(report.originalDetailStillAccessible, true);
+  const keywordsBefore = (await source.detail(identity, asset.id)).fields.find(
+    (f) => f.name === "keywords",
+  )?.value;
+  const child = await send("POST", "/api/collections", {
+    name: name + " PodiumCeremony",
+    parentRef: created,
+    resourceIds: [asset.id],
+  });
+  assert.equal(child.statusCode, 200, child.body);
+  nested = Number(child.json().id);
+  const nestedSearch = await send(
+    "GET",
+    `/api/library?collectionId=${created}`,
+  );
+  assert.equal(nestedSearch.statusCode, 200, nestedSearch.body);
+  assert.equal(
+    nestedSearch.json().items.filter((a: any) => a.id === asset.id).length,
+    1,
+  );
+  const discovery = await send(
+    "GET",
+    "/api/library?search=" + encodeURIComponent(name.split(" ").at(-1)!),
+  );
+  assert.equal(discovery.statusCode, 200, discovery.body);
+  assert.ok(
+    discovery.json().matchingCollections.some((c: any) => c.ref === created),
+  );
+  assert.equal(
+    (
+      await send("POST", `/api/collections/${created}`, {
+        name: name + " renamed",
+        parentRef: nested,
+      })
+    ).statusCode,
+    400,
+  );
+  assert.equal(
+    (await source.detail(identity, asset.id)).fields.find(
+      (f) => f.name === "keywords",
+    )?.value,
+    keywordsBefore,
+  );
+  report.nativeNestedCollectionDiscoveryAndSearch = true;
+  report.collectionNamesDidNotChangeResourceTags = true;
   const deletedCollection = await send(
     "POST",
     `/api/collections/${created}/delete`,
@@ -193,6 +238,15 @@ try {
       .collections.some((c: any) => Number(c.ref) === created),
   );
   assert.equal((await send("GET", "/api/library/" + asset.id)).statusCode, 200);
+  const remainingChild = (await send("GET", "/api/collections"))
+    .json()
+    .collections.find((c: any) => c.ref === nested);
+  assert.equal(remainingChild.parentRef, null);
+  const childDelete = await send("POST", `/api/collections/${nested}/delete`, {
+    name: name + " PodiumCeremony",
+  });
+  assert.equal(childDelete.statusCode, 200, childDelete.body);
+  nested = undefined;
   report.nativeCollectionDeletionPreservesMedia = true;
   report.testCollectionRemoved = true;
   created = undefined;
@@ -256,6 +310,8 @@ try {
   uploadedFixture = undefined;
   report.passed = true;
 } finally {
+  if (nested)
+    await source.call(identity, "delete_collection", { ref: String(nested) });
   if (uploadedFixture) {
     const row = await source.call<{ archive: number }>(
       identity,

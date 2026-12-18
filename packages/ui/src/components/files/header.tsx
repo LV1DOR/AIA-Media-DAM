@@ -56,6 +56,7 @@ export function FilesHeader({
                 pending: "Pending approval",
                 archive: "Archive",
                 transfers: "Transfers",
+                uploads: "Submit media",
               } as Record<string, string>
             )[section] || section,
           )}

@@ -104,6 +104,19 @@ export class Store {
       subject TEXT PRIMARY KEY,reset_at INTEGER NOT NULL,attempts INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS password_recovery_expiry ON password_recovery_attempts(reset_at);
       UPDATE schema_version SET version=9;`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS collection_folders(
+      ref INTEGER PRIMARY KEY,parent_ref INTEGER,review_owner TEXT,
+      CHECK(parent_ref IS NULL OR parent_ref<>ref));
+      CREATE INDEX IF NOT EXISTS collection_folders_parent ON collection_folders(parent_ref);
+      UPDATE schema_version SET version=10;`);
+    if (
+      !this.all<{ name: string }>("PRAGMA table_info(collection_folders)").some(
+        (c) => c.name === "review_owner",
+      )
+    )
+      this.db.exec(
+        "ALTER TABLE collection_folders ADD COLUMN review_owner TEXT",
+      );
   }
   get<T>(sql: string, ...params: (string | number | null)[]) {
     return this.db.prepare(sql).get(...params) as T | undefined;

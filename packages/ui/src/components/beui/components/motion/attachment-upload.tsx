@@ -180,7 +180,7 @@ function RowAction({
 
   if (state === "complete") {
     return (
-      <Tooltip content="Upload complete" side="top" delay={100}>
+      <Tooltip content={tr("Upload complete")} side="top" delay={100}>
         <motion.span
           role="status"
           aria-label={tr("Upload complete for {v0}", { v0: label })}
@@ -197,7 +197,7 @@ function RowAction({
 
   if (state === "removing") {
     return (
-      <Tooltip content="Removing attachment" side="top" delay={100}>
+      <Tooltip content={tr("Removing attachment")} side="top" delay={100}>
         <span
           role="status"
           aria-label={tr("Removing {v0}", { v0: label })}
@@ -222,7 +222,7 @@ function RowAction({
   if (state === "failed") {
     if (!retryable) {
       return (
-        <Tooltip content="Upload failed" side="top" delay={100}>
+        <Tooltip content={tr("Upload failed")} side="top" delay={100}>
           <span
             role="status"
             aria-label={tr("Upload failed for {v0}", { v0: label })}
@@ -235,7 +235,7 @@ function RowAction({
     }
 
     return (
-      <Tooltip content="Retry upload" side="top" delay={100}>
+      <Tooltip content={tr("Retry upload")} side="top" delay={100}>
         <motion.button
           type="button"
           aria-label={tr("Retry {v0}", { v0: label })}
@@ -251,7 +251,7 @@ function RowAction({
   }
 
   return (
-    <Tooltip content="Remove attachment" side="top" delay={100}>
+    <Tooltip content={tr("Remove attachment")} side="top" delay={100}>
       <motion.button
         type="button"
         aria-label={tr("Remove {v0}", { v0: label })}

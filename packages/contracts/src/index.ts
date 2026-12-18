@@ -1,4 +1,11 @@
 import { z } from "zod";
+export {
+  collectionPath,
+  descendants,
+  matchesCollection,
+  relativeFolderPath,
+  type Collection,
+} from "./collections";
 export const roles = ["admin", "reviewer", "marketer"] as const;
 export type Role = (typeof roles)[number];
 export type Staff = {

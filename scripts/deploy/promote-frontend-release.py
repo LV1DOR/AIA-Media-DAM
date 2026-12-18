@@ -27,7 +27,7 @@ connection=sqlite3.connect('file:'+str(registry)+'?mode=ro',uri=True)
 if connection.execute("SELECT count(*) FROM transfers WHERE state='draft'").fetchone()[0] or connection.execute('SELECT count(*) FROM files WHERE finalizing=1').fetchone()[0]:raise SystemExit('An upload/finalization is in progress; defer rollout')
 schema=connection.execute('SELECT version FROM schema_version').fetchone()[0]
 expected_schema=p.get('expectedRegistrySchema',schema)
-if type(expected_schema) is not int or not schema<=expected_schema<=9:raise SystemExit('Unapproved registry migration')
+if type(expected_schema) is not int or not schema<=expected_schema<=10:raise SystemExit('Unapproved registry migration')
 def capture_table(db,table,where='1',params=()):
  columns=[row[1] for row in db.execute('PRAGMA table_info('+table+')')]
  quoted=','.join('"'+name.replace('"','""')+'"' for name in columns)

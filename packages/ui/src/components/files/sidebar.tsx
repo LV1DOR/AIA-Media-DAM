@@ -61,25 +61,27 @@ export function FilesSidebar({
   const [accountOpen, setAccountOpen] = useState(false),
     [storageOpen, setStorageOpen] = useState(false);
   const menuItems =
-    product === "media"
-      ? [
-          { label: "Library", value: "library", icon: Images },
-          { label: "Collections", value: "collections", icon: FolderClosed },
-          ...(user.role === "admin"
-            ? [
-                {
-                  label: "Pending approval",
-                  value: "pending",
-                  icon: ClipboardCheck,
-                },
-              ]
-            : []),
-          ...(user.role !== "marketer"
-            ? [{ label: "Archive", value: "archive", icon: Archive }]
-            : []),
-          { label: "Transfers", value: "transfers", icon: Send },
-        ]
-      : [{ label: "Transfers", value: "transfers", icon: Send }];
+    user.role === "reviewer"
+      ? [{ label: "Submit media", value: "uploads", icon: Plus }]
+      : product === "media"
+        ? [
+            { label: "Library", value: "library", icon: Images },
+            { label: "Collections", value: "collections", icon: FolderClosed },
+            ...(user.role === "admin"
+              ? [
+                  {
+                    label: "Pending approval",
+                    value: "pending",
+                    icon: ClipboardCheck,
+                  },
+                ]
+              : []),
+            ...(user.role !== "marketer"
+              ? [{ label: "Archive", value: "archive", icon: Archive }]
+              : []),
+            { label: "Transfers", value: "transfers", icon: Send },
+          ]
+        : [{ label: "Transfers", value: "transfers", icon: Send }];
   return (
     <Sidebar
       collapsible="icon"
@@ -226,9 +228,7 @@ export function FilesSidebar({
               <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
                 <strong className="block truncate text-xs">{user.name}</strong>
                 <span className="text-[11px] capitalize text-muted-foreground">
-                  {user.role === "reviewer"
-                    ? tr("Media editor")
-                    : tr(user.role)}
+                  {user.role === "reviewer" ? tr("Externo") : tr(user.role)}
                 </span>
               </span>
               <ChevronsUpDown className="size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />

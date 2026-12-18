@@ -1069,7 +1069,7 @@ test("collection changes preserve source authorization, transfer namespace and p
   const rs = {
     detail: async (_who: unknown, id: number) => {
       if (id === 2 && denySecond) throw new UpstreamError(403);
-      return {};
+      return { asset: { id, state: 0, access: 0 } };
     },
     call: async (_who: unknown, fn: string, args: Record<string, string>) => {
       if (fn === "aia_media_collections")
@@ -1127,7 +1127,7 @@ test("collection changes preserve source authorization, transfer namespace and p
     assert.equal(
       (
         await f.send("POST", "/api/collections", {
-          name: "Project",
+          name: "New project",
           resourceIds: [1, 2],
         })
       ).statusCode,
@@ -1558,7 +1558,7 @@ test("failed automatic publication cleans up only the new upload", async () => {
   assert.equal(calls.at(-1), "delete_resource");
 });
 
-test("non-administrator library uploads are durable pending submissions and cannot bypass approval", async () => {
+test("Externo uploads stay pending without approval bypass and Marketing uploads publish directly", async () => {
   const source = new ResourceSpace("http://127.0.0.1:1");
   let state = -1,
     sequence = 70;
@@ -1635,7 +1635,7 @@ test("non-administrator library uploads are durable pending submissions and cann
           Buffer.from("\r\n--" + boundary + "--\r\n"),
         ]),
       });
-    for (const role of ["marketer", "reviewer"]) {
+    for (const role of ["reviewer"]) {
       f.store.run("UPDATE users SET role=? WHERE id=?", role, owner);
       const result = await upload();
       assert.equal(result.statusCode, 200, result.body);
@@ -1708,6 +1708,21 @@ test("non-administrator library uploads are durable pending submissions and cann
         200,
       );
     }
+    f.store.run("UPDATE users SET role='marketer' WHERE id=?", owner);
+    const marketing = await upload();
+    assert.equal(marketing.statusCode, 200, marketing.body);
+    assert.equal(marketing.json().state, 0);
+    assert.equal(
+      f.store.get<{ approved: number }>(
+        "SELECT approved FROM media_uploads WHERE resource_id=?",
+        marketing.json().id,
+      )!.approved,
+      1,
+    );
+    assert.equal(
+      (await f.send("GET", `/api/library/${marketing.json().id}`)).statusCode,
+      200,
+    );
     f.store.run("UPDATE users SET role='admin' WHERE id=?", owner);
     assert.equal((await upload()).json().state, 0);
     assert.ok(finalStates.includes(-1));

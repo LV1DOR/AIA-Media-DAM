@@ -1,5 +1,7 @@
 // European Portuguese. Keys are the original English interface copy, never user content.
 export const portuguese: Record<string, string> = {
+  "Subcollections move up one level; their contents are kept.":
+    "As subcoleções passam para o nível acima e mantêm os seus conteúdos.",
   Language: "Idioma",
   English: "English",
   "Portuguese (Portugal)": "Português (Portugal)",
@@ -731,4 +733,70 @@ export const portuguese: Record<string, string> = {
   "AIA media selection · {v0} assets": "Seleção AIA · {v0} conteúdos",
   "AIA transfer - {v0} files": "Transferência AIA — {v0} ficheiros",
   "Selected files": "Ficheiros selecionados",
+  Externo: "Externo",
+  "Submit media": "Enviar conteúdos",
+  "Submit media for approval": "Enviar conteúdos para aprovação",
+  "Your Externo account can upload photos and videos for administrator approval. Transfer sending and library browsing are not available. Shared receiving links still work.":
+    "Com a conta Externo pode enviar fotografias e vídeos para aprovação do administrador. Não tem acesso à biblioteca nem ao envio de transferências. Pode continuar a receber ficheiros através de ligações de partilha.",
+  "Collection folders": "Árvore de coleções",
+  "All collections": "Todas as coleções",
+  "Collapse {v0}": "Recolher {v0}",
+  "Expand {v0}": "Expandir {v0}",
+  "New subcollection": "Nova subcoleção",
+  "Open collection media": "Ver conteúdos da coleção",
+  "Matching collections": "Coleções encontradas",
+  "Import a folder": "Importar uma pasta",
+  "Choose a folder": "Escolher uma pasta",
+  "Keep your folder hierarchy as collections and subcollections. Folder names are not added as tags.":
+    "Mantenha a estrutura das pastas em coleções e subcoleções. Os nomes das pastas não são adicionados como etiquetas.",
+  "{v0} media files selected": "{v0} ficheiros multimédia selecionados",
+  "Import destination": "Destino da importação",
+  "New collection or subcollection": "Nova coleção ou subcoleção",
+  "Current or existing collection": "Coleção atual ou existente",
+  "Parent collection": "Coleção principal",
+  "Destination collection": "Coleção de destino",
+  "Top level": "Nível principal",
+  "Choose a collection": "Escolha uma coleção",
+  "Choose a collection name": "Escolha um nome para a coleção",
+  "Choose a writable destination collection":
+    "Escolha uma coleção de destino com permissão de escrita",
+  "The chosen folder becomes the destination. Its subfolders become subcollections; files keep their names.":
+    "O conteúdo da pasta escolhida é importado para o destino. As subpastas tornam-se subcoleções e os ficheiros mantêm os nomes.",
+  "Uploads will wait for administrator approval. They are not published directly.":
+    "Os ficheiros enviados ficam a aguardar aprovação do administrador. Não são publicados diretamente.",
+  "{v0} of {v1} files imported": "{v0} de {v1} ficheiros importados",
+  "Pause after this file": "Pausar após este ficheiro",
+  "Resume folder import": "Retomar importação da pasta",
+  "Import folder": "Importar pasta",
+  "Import another folder": "Importar outra pasta",
+  "New Externo import folders are shared privately with administrators for review. Existing private collections keep their permissions.":
+    "As novas pastas importadas por Externos são partilhadas de forma privada com os administradores para revisão. As coleções privadas existentes mantêm as permissões.",
+  "No administrator is available to review this folder import":
+    "Não existe um administrador disponível para rever esta importação de pastas",
+  "Pause after the current file before closing folder import":
+    "Pause a importação após o ficheiro atual antes de fechar esta janela",
+  "Folder import completed. No tags were added from folder names.":
+    "Importação concluída. Os nomes das pastas não foram adicionados como etiquetas.",
+  "{v0} unsupported or invalid files excluded":
+    "{v0} ficheiros excluídos por formato ou tamanho inválido",
+  "Only supported photos and videos between 1 byte and 20 GiB are imported. Original files on your device are unchanged.":
+    "Só são importados os formatos de fotografia e vídeo suportados, entre 1 byte e 20 GiB. Os ficheiros originais no dispositivo não são alterados.",
+  "This collection is read-only": "Não tem permissão para alterar esta coleção",
+  "A collection with this name already exists here. Choose the existing collection or another name":
+    "Já existe uma coleção com este nome neste local. Escolha a coleção existente ou outro nome",
+  "A collection with this name already exists here. Choose another name":
+    "Já existe uma coleção com este nome neste local. Escolha outro nome",
+  "A collection cannot be moved inside itself or one of its subcollections":
+    "Não pode mover uma coleção para dentro de si própria ou de uma das suas subcoleções",
+  "The file was uploaded, but could not be added to its collection. Do not upload it again; contact an administrator.":
+    "O ficheiro foi enviado, mas não foi possível adicioná-lo à coleção. Não o envie novamente; contacte o administrador.",
+  "Choose a relative folder path": "Escolha um caminho de pasta relativo",
+  "Choose a valid folder path": "Escolha um caminho de pasta válido",
+  "Upload complete": "Carregamento concluído",
+  "Removing attachment": "A remover o anexo",
+  "Retry upload": "Tentar carregar novamente",
+  "Remove attachment": "Remover anexo",
+  "Applying…": "A aplicar…",
+  "Saving…": "A guardar…",
+  "Finalizing…": "A finalizar…",
 };

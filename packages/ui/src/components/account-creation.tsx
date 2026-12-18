@@ -114,7 +114,7 @@ export function AccountCreation({ onDone }: { onDone: () => void }) {
                   {tr("Role")}
                   <select name="role">
                     <option value="marketer">{tr("Marketing user")}</option>
-                    <option value="reviewer">{tr("Media editor")}</option>
+                    <option value="reviewer">{tr("Externo")}</option>
                     <option value="admin">{tr("Administrator")}</option>
                   </select>
                 </label>

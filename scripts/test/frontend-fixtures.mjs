@@ -5,7 +5,7 @@ if (!process.argv.includes("--synthetic-only"))
   throw new Error("Explicit synthetic-only mode required");
 let count = Number(process.env.AIA_FIXTURE_COUNT || 1000);
 const scenario = {
-  role: process.env.AIA_FIXTURE_ROLE || "reviewer",
+  role: process.env.AIA_FIXTURE_ROLE || "admin",
   delay: 0,
   error: false,
   broken: false,
@@ -17,6 +17,7 @@ const scenario = {
   publicDelay: 0,
   signedIn:true,
   mfaRequired:true,
+  needsMfaEnrollment:false,
   inviteError:false,
   mfaError:false,
   publicSeconds:null,
@@ -47,7 +48,7 @@ const assets = Array.from({ length: count }, (_, i) => ({
   created: "2026-11-08T09:30:00Z",
 }));
 const initialAssetCount=assets.length;
-const collections = [{ ref: 1, name: "Race weekend selection" }],
+const collections = [{ ref: 1, name: "Race weekend selection", parentRef:null,writable:true }],
   members = new Map([[1, new Set([1, 2, 3, 4])]]),
   transfers = [],
   staff = [],
@@ -87,6 +88,7 @@ const server = createServer(async (req, res) => {
     if(body.resetUploads)for(let i=assets.length-1;i>=0;i--)if(assets[i].id>initialAssetCount)assets.splice(i,1);
     if(body.resetTags)tagValues.clear();
     if(body.resetCollections){collections.splice(0,collections.length);members.clear();}
+    if(Array.isArray(body.seedCollections))for(const c of body.seedCollections){collections.push({ref:c.ref,name:c.name,parentRef:c.parentRef||null,writable:c.writable!==false});members.set(c.ref,new Set(c.resources||[]));}
     if (Array.isArray(body.pending))
       for (const asset of assets)
         asset.state = body.pending.includes(asset.id) ? -1 : (body.archived || []).includes(asset.id) ? 2 : 0;
@@ -94,6 +96,7 @@ const server = createServer(async (req, res) => {
       count = Math.max(0, Math.min(assets.length, Number(body.count)));
     return json({ scenario, count });
   }
+  if(scenario.role==="reviewer" && !url.pathname.startsWith("/__qa/") && !url.pathname.startsWith("/api/auth/") && !url.pathname.startsWith("/api/public/") && !["/api/collections","/api/library/upload"].includes(url.pathname) && !/^\/api\/staff\/[^/]+\/photo$/.test(url.pathname))return json({error:"Externo accounts can submit media for approval only"},403);
   if (url.pathname.startsWith("/api/library") && scenario.delay)
     await new Promise((r) => setTimeout(r, scenario.delay));
   if (url.pathname === "/api/library" && scenario.error)
@@ -125,6 +128,7 @@ const server = createServer(async (req, res) => {
   if (url.pathname === "/api/auth/me" && !scenario.signedIn)return json({error:"Sign in to continue"},401);
   if (url.pathname === "/api/auth/me")
     return json({
+      needsMfaEnrollment:scenario.needsMfaEnrollment,
       user: {
         id: "synthetic-reviewer",
         username: "synthetic",
@@ -137,7 +141,9 @@ const server = createServer(async (req, res) => {
       transferUrl:
         process.env.AIA_FIXTURE_TRANSFER_URL || "http://127.0.0.1:3111",
     });
-  if (url.pathname === "/api/auth/logout") return json({ ok: true });
+  if (url.pathname === "/api/auth/logout") {scenario.signedIn=false;return json({ ok: true });}
+  if(url.pathname === "/api/auth/mfa/setup")return json({secret:"JBSWY3DPEHPK3PXP",uri:"otpauth://totp/AIA:synthetic?secret=JBSWY3DPEHPK3PXP&issuer=AIA"});
+  if(url.pathname === "/api/auth/mfa/confirm"){if(body.code!=="123456")return json({error:"Incorrect synthetic code"},400);scenario.needsMfaEnrollment=false;return json({ok:true});}
   if (["/api/library", "/api/library/selection"].includes(url.pathname)) {
     let result = assets
       .slice(0, count)
@@ -145,6 +151,8 @@ const server = createServer(async (req, res) => {
     const search = url.searchParams.get("search") || "",
       kind = url.searchParams.get("kind");
     const collection = search.match(/!collection(\d+)/);
+    const selectedCollection=Number(url.searchParams.get("collectionId")||0);
+    if(selectedCollection){const descendants=new Set([selectedCollection]);for(let changed=true;changed;){changed=false;for(const c of collections)if(c.parentRef&&descendants.has(c.parentRef)&&!descendants.has(c.ref)){descendants.add(c.ref);changed=true;}}result=result.filter(a=>[...descendants].some(ref=>members.get(ref)?.has(a.id)));}
     if (collection)
       result = result.filter((a) =>
         members.get(Number(collection[1]))?.has(a.id),
@@ -169,6 +177,7 @@ const server = createServer(async (req, res) => {
     const page = Number(url.searchParams.get("page") || 0);
     return json({
       items: url.pathname.endsWith("/selection") ? result : result.slice(page * 48, page * 48 + 48),
+      matchingCollections:search.trim()&&!selectedCollection?collections.filter(c=>c.name.toLowerCase().includes(search.toLowerCase())):[],
       total: result.length,
       page,
     });
@@ -188,9 +197,10 @@ const server = createServer(async (req, res) => {
   if(url.pathname === "/api/library/upload" && req.method === "POST"){
     const filename=Buffer.concat(buffers).toString().match(/filename="([^"]+)"/)?.[1]||"synthetic-upload.png";
     const id=Math.max(...assets.map(asset=>asset.id))+1;
-    const state=scenario.role==="admin"?0:-1;
+    const state=scenario.role==="reviewer"?-1:0;
     assets.unshift({...assets.find(asset=>asset.kind==="photo"),id,title:filename,filename,extension:filename.split(".").pop(),state,bytes:Number(url.searchParams.get("size"))});count++;
-    return json({id,state});
+    const target=Number(url.searchParams.get("collectionId"));if(target){if(!members.has(target))members.set(target,new Set());members.get(target).add(id);}
+    return json({id,state,collectionAssigned:true});
   }
   if(url.pathname === "/api/storage") return json(scenario.storageUnavailable?{available:false,label:"Application data filesystem"}:{available:true,label:"Synthetic test filesystem",totalBytes:1024**4,availableBytes:1024**4-scenario.storageUsedBytes,usedBytes:scenario.storageUsedBytes,measuredAt:new Date().toISOString()});
   if(url.pathname === "/api/library/tags"){
@@ -286,8 +296,8 @@ const server = createServer(async (req, res) => {
     });
   if (url.pathname === "/api/collections") {
     if (req.method === "POST") {
-      const id = collections.length + 1;
-      collections.push({ ref: id, name: body.name });
+      const id = Math.max(0,...collections.map(c=>c.ref)) + 1;
+      collections.push({ ref: id, name: body.name,parentRef:body.parentRef||null,writable:true });
       members.set(id, new Set(body.resourceIds || []));
       return json({ id, failed: [] });
     }
@@ -303,7 +313,7 @@ const server = createServer(async (req, res) => {
       return json({ error: "Synthetic collection missing" }, 404);
     if (collectionMatch[2] === "/delete") {
       if(body.name!==collection.name)return json({error:"Confirm collection name"},400);
-      collections.splice(collections.indexOf(collection),1);members.delete(id);return json({ok:true});
+      collections.splice(collections.indexOf(collection),1);for(const child of collections)if(child.parentRef===id)child.parentRef=collection.parentRef||null;members.delete(id);return json({ok:true});
     }
     if (collectionMatch[2] === "/members") {
       const group = members.get(id) || new Set();
@@ -315,6 +325,7 @@ const server = createServer(async (req, res) => {
       return json({ updated: body.resourceIds, failed: [] });
     }
     collection.name = body.name;
+    if(body.parentRef!==undefined)collection.parentRef=body.parentRef;
     return json({ ok: true });
   }
   if (url.pathname === "/api/transfers") {

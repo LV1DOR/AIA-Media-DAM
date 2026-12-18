@@ -1,0 +1,474 @@
+{
+  "capturedAt": "2026-12-18T11:22:51.038Z",
+  "scope": "Optimized local builds, synthetic data and inactive fixture QR/invitation values; no production content",
+  "screens": [
+    {
+      "file": "en-GB-01-sign-in.png",
+      "title": "Sign-in",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-02-mfa-sign-in.png",
+      "title": "Authenticator sign-in",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-03-password-recovery.png",
+      "title": "Password recovery: username",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-04-recovery-authenticator.png",
+      "title": "Password recovery: authenticator",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-05-new-password.png",
+      "title": "Password recovery: new password",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-06-password-updated.png",
+      "title": "Password recovery: complete",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-07-enrollment.png",
+      "title": "Required authenticator enrollment",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-08-enrollment-qr.png",
+      "title": "Authenticator QR setup - synthetic secret",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-09-library.png",
+      "title": "Media library",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-10-library-dark.png",
+      "title": "Media library: dark theme",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-11-media-details.png",
+      "title": "Media details and metadata",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-12-fullscreen.png",
+      "title": "Fullscreen media viewer",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-13-collections-tree.png",
+      "title": "Collection hierarchy",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-14-create-collection.png",
+      "title": "Create collection/subcollection",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-15-folder-import-new.png",
+      "title": "Folder import: new collection and parent destination",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-16-folder-import-existing.png",
+      "title": "Folder import: existing collection destination",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-17-trash.png",
+      "title": "Trash/archive",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-18-approval.png",
+      "title": "Administrator approval queue",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-19-transfer-composer.png",
+      "title": "Transfer composer and history",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-20-transfer-details.png",
+      "title": "Transfer details, link and permissions",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-21-account-settings.png",
+      "title": "Account settings",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-22-staff.png",
+      "title": "Staff accounts and roles",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-23-background-photos.png",
+      "title": "Public background branding photos",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-24-activity.png",
+      "title": "Activity audit",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-25-status.png",
+      "title": "Service status",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-26-recipient.png",
+      "title": "Anonymous recipient download page",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-27-recipient-locked.png",
+      "title": "Password-protected recipient",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-28-recipient-unlocked.png",
+      "title": "Unlocked recipient",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-29-recipient-expired.png",
+      "title": "Expired recipient",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-30-recipient-inactive.png",
+      "title": "Inactive/revoked recipient",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-31-externo-uploads.png",
+      "title": "Externo: upload-only workspace",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-32-marketing-upload.png",
+      "title": "Marketing: direct library upload",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-33-invitation-password.png",
+      "title": "Invitation: password and profile photo",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-34-invitation-authenticator.png",
+      "title": "Invitation: authenticator setup - synthetic secret",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-35-welcome-badge.png",
+      "title": "Invitation: welcome badge",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "file": "en-GB-36-mobile-library.png",
+      "title": "Mobile: library",
+      "locale": "en-GB",
+      "width": 390
+    },
+    {
+      "file": "en-GB-37-mobile-transfers.png",
+      "title": "Mobile: transfer composer",
+      "locale": "en-GB",
+      "width": 390
+    },
+    {
+      "file": "en-GB-38-mobile-recipient.png",
+      "title": "Mobile: recipient",
+      "locale": "en-GB",
+      "width": 390
+    },
+    {
+      "file": "en-GB-39-mobile-externo.png",
+      "title": "Mobile: Externo uploads",
+      "locale": "en-GB",
+      "width": 390
+    },
+    {
+      "file": "pt-PT-01-sign-in.png",
+      "title": "Sign-in",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-02-mfa-sign-in.png",
+      "title": "Authenticator sign-in",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-03-password-recovery.png",
+      "title": "Password recovery: username",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-04-recovery-authenticator.png",
+      "title": "Password recovery: authenticator",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-05-new-password.png",
+      "title": "Password recovery: new password",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-06-password-updated.png",
+      "title": "Password recovery: complete",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-07-enrollment.png",
+      "title": "Required authenticator enrollment",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-08-enrollment-qr.png",
+      "title": "Authenticator QR setup - synthetic secret",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-09-library.png",
+      "title": "Media library",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-10-library-dark.png",
+      "title": "Media library: dark theme",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-11-media-details.png",
+      "title": "Media details and metadata",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-12-fullscreen.png",
+      "title": "Fullscreen media viewer",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-13-collections-tree.png",
+      "title": "Collection hierarchy",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-14-create-collection.png",
+      "title": "Create collection/subcollection",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-15-folder-import-new.png",
+      "title": "Folder import: new collection and parent destination",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-16-folder-import-existing.png",
+      "title": "Folder import: existing collection destination",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-17-trash.png",
+      "title": "Trash/archive",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-18-approval.png",
+      "title": "Administrator approval queue",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-19-transfer-composer.png",
+      "title": "Transfer composer and history",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-20-transfer-details.png",
+      "title": "Transfer details, link and permissions",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-21-account-settings.png",
+      "title": "Account settings",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-22-staff.png",
+      "title": "Staff accounts and roles",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-23-background-photos.png",
+      "title": "Public background branding photos",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-24-activity.png",
+      "title": "Activity audit",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-25-status.png",
+      "title": "Service status",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-26-recipient.png",
+      "title": "Anonymous recipient download page",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-27-recipient-locked.png",
+      "title": "Password-protected recipient",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-28-recipient-unlocked.png",
+      "title": "Unlocked recipient",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-29-recipient-expired.png",
+      "title": "Expired recipient",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-30-recipient-inactive.png",
+      "title": "Inactive/revoked recipient",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-31-externo-uploads.png",
+      "title": "Externo: upload-only workspace",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-32-marketing-upload.png",
+      "title": "Marketing: direct library upload",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-33-invitation-password.png",
+      "title": "Invitation: password and profile photo",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-34-invitation-authenticator.png",
+      "title": "Invitation: authenticator setup - synthetic secret",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-35-welcome-badge.png",
+      "title": "Invitation: welcome badge",
+      "locale": "pt-PT",
+      "width": 1440
+    },
+    {
+      "file": "pt-PT-36-mobile-library.png",
+      "title": "Mobile: library",
+      "locale": "pt-PT",
+      "width": 390
+    },
+    {
+      "file": "pt-PT-37-mobile-transfers.png",
+      "title": "Mobile: transfer composer",
+      "locale": "pt-PT",
+      "width": 390
+    },
+    {
+      "file": "pt-PT-38-mobile-recipient.png",
+      "title": "Mobile: recipient",
+      "locale": "pt-PT",
+      "width": 390
+    },
+    {
+      "file": "pt-PT-39-mobile-externo.png",
+      "title": "Mobile: Externo uploads",
+      "locale": "pt-PT",
+      "width": 390
+    }
+  ]
+}

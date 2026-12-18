@@ -244,7 +244,7 @@ test("admin MFA reset deletes old secret, devices and sessions and requires non-
           "GET",
         )
       ).statusCode,
-      200,
+      403,
     );
     // A remembered browser is scoped to its account.
     f.store.run(

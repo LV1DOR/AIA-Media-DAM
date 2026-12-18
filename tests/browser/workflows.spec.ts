@@ -239,7 +239,7 @@ test.beforeEach(async ({ request, context }) => {
   await request.post(fixture + "/__qa/config", {
     data: {
       count: 1000,
-      role: "reviewer",
+      role: "admin",
       libraryAccess: true,
       error: false,
       broken: false,
@@ -591,36 +591,38 @@ test("administrator uploads publish directly and retain metadata editing", async
   });
 });
 
-test("non-administrator uploads await approval, then can be archived, restored and permanently removed by an administrator", async ({
+test("Externo submits uploads without library or sender access; administrators approve and manage them", async ({
   page,
   request,
 }) => {
-  await library(page);
-  await page
-    .getByRole("banner")
-    .getByRole("button", { name: "Upload media", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toContainText(
+  await request.post(fixture + "/__qa/config", { data: { role: "reviewer" } });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", {
+      name: "Submit media for approval",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Transfers", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator(".inline-upload")).toContainText(
     "await administrator approval",
   );
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('#transfer-upload input[type="file"]').setInputFiles({
     name: "approval-fixture.png",
     mimeType: "image/png",
     buffer: Buffer.from("synthetic image"),
   });
   await page
+    .locator("#transfer-upload")
     .getByRole("button", { name: "Upload to library", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
-    page.getByRole("button", {
-      name: "View approval-fixture.png",
+    page.getByText("Media submitted for administrator approval", {
       exact: true,
     }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Pending approval", exact: true }),
-  ).toHaveCount(0);
+  ).toBeVisible();
   await request.post(fixture + "/__qa/config", { data: { role: "admin" } });
   await page.reload();
   await page.locator(".aia-sidebar").hover();

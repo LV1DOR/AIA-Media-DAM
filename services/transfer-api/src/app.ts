@@ -3,6 +3,12 @@ import { byteRange, rangeResponse } from "./ranges.js";
 import { registerBackgrounds, normalizePhoto } from "./backgrounds.js";
 import { MfaChallenges } from "./mfa-challenges.js";
 import { PasswordRecovery, RECOVERY_LIFETIME } from "./password-recovery.js";
+import {
+  canBrowseLibrary,
+  canSendTransfers,
+  externalRouteAllowed,
+  uploadState,
+} from "./capabilities.js";
 import { readTags, writeTags, serializeTagWrite } from "./tags.js";
 import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
@@ -24,6 +30,9 @@ import {
   userInput,
   passwordInput,
   isEditorialField,
+  descendants,
+  matchesCollection,
+  type Collection,
   type Staff,
   type Asset,
   type Transfer,
@@ -218,6 +227,10 @@ export async function createApp(
       ? config.externalOrigins
       : config;
   const uploads = new Set<string>();
+  const collectionResourcesCache = new Map<
+    string,
+    { expires: number; refs: number[] }
+  >();
   const userUploads = new Map<string, number>();
   const deletingAccounts = new Set<string>();
   const staffRequests = new Map<string, number>();
@@ -225,6 +238,15 @@ export async function createApp(
   // Lifecycle changes share one small queue so restore, approval and permanent
   // deletion cannot race each other between native permission checks and writes.
   let mediaMutation = Promise.resolve();
+  let collectionMutation = Promise.resolve();
+  const mutateCollections = <T>(work: () => Promise<T>): Promise<T> => {
+    const result = collectionMutation.then(work);
+    collectionMutation = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
+  };
   const mutateMedia = <T>(work: () => Promise<T>): Promise<T> => {
     const result = mediaMutation.then(work);
     mediaMutation = result.then(
@@ -250,8 +272,7 @@ export async function createApp(
     request.staff || fail(401, "Sign in to continue");
   const mediaEditor = (request: FastifyRequest) => {
     const u = who(request);
-    if (!["admin", "reviewer"].includes(u.role))
-      fail(403, "Media edit access required");
+    if (u.role !== "admin") fail(403, "Media edit access required");
     return u;
   };
   const admin = (request: FastifyRequest) => {
@@ -265,6 +286,7 @@ export async function createApp(
       : fail(403, "Library access has not been assigned to this account");
   const requireVisibleAsset = (u: UserRow, asset: Asset) => {
     if (
+      !canBrowseLibrary(u.role) ||
       (u.role !== "admin" && ![0, 2].includes(asset.state)) ||
       (u.role === "marketer" && (asset.state !== 0 || asset.access !== 0))
     )
@@ -369,10 +391,24 @@ export async function createApp(
       (request.staff.mfa_required ||
         (config.requireAdminMfa !== false && request.staff.role === "admin")) &&
       !request.staff.totp_secret &&
+      !route.startsWith("/api/public/") &&
       !/^\/api\/auth\/(me|mfa|logout)/.test(request.url)
     )
       fail(428, "Set up your authenticator to finish sign-in");
     if (request.staff) {
+      if (
+        route.startsWith("/api/transfers") &&
+        !canSendTransfers(request.staff.role)
+      )
+        fail(403, "This account cannot send transfers");
+      if (
+        request.staff.role === "reviewer" &&
+        !externalRouteAllowed(request.method, route)
+      )
+        fail(
+          403,
+          "Externo accounts can submit media for approval and receive shared files only",
+        );
       countedRequests.add(request);
       staffRequests.set(
         request.staff.id,
@@ -1309,19 +1345,77 @@ export async function createApp(
       .int()
       .refine((n) => [-1, 0, 2].includes(n))
       .default(0),
+    collectionId: z.coerce.number().int().positive().optional(),
   });
   async function searchLibrary(u: UserRow, q: z.infer<typeof libraryQuery>) {
+    if (!canBrowseLibrary(u.role))
+      fail(403, "Externo accounts can submit media for approval only");
     if (q.state !== 0 && u.role === "marketer")
       fail(403, "Media edit access required");
     if (q.state === -1 && u.role !== "admin")
       fail(403, "Administrator access required");
     const nativeIdentity = identity(u);
+    const collections =
+      q.collectionId || (q.search.trim() && !q.search.startsWith("!"))
+        ? await listedCollections(u)
+        : [];
+    let nativeSearch = q.search;
+    if (q.collectionId) {
+      if (!collections.some((c) => c.ref === q.collectionId))
+        fail(404, "Collection not found");
+      const cacheKey = u.id + ":" + u.session_version + ":" + q.collectionId;
+      let cached = collectionResourcesCache.get(cacheKey);
+      if (!cached || cached.expires <= Date.now()) {
+        const refs = new Set<number>(),
+          folders = descendants(collections, q.collectionId);
+        for (let offset = 0; offset < folders.length; offset += 4) {
+          const groups = await Promise.all(
+            folders
+              .slice(offset, offset + 4)
+              .map((ref) =>
+                rs.call<(number | { ref: number })[]>(
+                  nativeIdentity,
+                  "get_collection_resources",
+                  { collection: String(ref) },
+                ),
+              ),
+          );
+          for (const members of groups)
+            for (const member of members) {
+              const id = Number(
+                typeof member === "number" || typeof member === "string"
+                  ? member
+                  : member.ref,
+              );
+              if (Number.isSafeInteger(id) && id > 0) refs.add(id);
+            }
+          if (refs.size > 100000)
+            fail(413, "Open a subcollection to browse this many items");
+        }
+        cached = { expires: Date.now() + 10000, refs: [...refs] };
+        if (collectionResourcesCache.size >= 100)
+          collectionResourcesCache.clear();
+        collectionResourcesCache.set(cacheKey, cached);
+      }
+      // Only membership IDs are cached. Native search rechecks per-resource
+      // permissions, visibility and state on every request.
+      if (!cached.refs.length)
+        return {
+          items: [],
+          total: 0,
+          page: q.page,
+          hasMore: false,
+          matchingCollections: [],
+        };
+      nativeSearch =
+        "!list" + cached.refs.join(":") + (q.search ? " " + q.search : "");
+    }
     const result = await rs.search(
       // ResourceSpace's v permission is required to list others' pending
       // submissions. Use the existing private service identity only after the
       // administrator gate; all per-resource actions keep native account checks.
       q.state === -1 ? config.rsIdentity || nativeIdentity : nativeIdentity,
-      q.search,
+      nativeSearch,
       q.page,
       q.state,
       q.kind,
@@ -1335,7 +1429,15 @@ export async function createApp(
             a.id,
           )?.ready !== 0,
       );
-    return { ...result, hasMore };
+    return {
+      ...result,
+      hasMore,
+      matchingCollections: q.collectionId
+        ? []
+        : collections.filter((c) =>
+            matchesCollection(collections, c, q.search),
+          ),
+    };
   }
   app.get("/api/library", async (request) => {
     return searchLibrary(who(request), libraryQuery.parse(request.query));
@@ -1752,14 +1854,25 @@ export async function createApp(
   });
   app.post("/api/library/upload", async (request) => {
     const u = who(request);
+    const query = z
+      .object({
+        size: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(20 * 1024 ** 3),
+        collectionId: z.coerce.number().int().positive().optional(),
+      })
+      .parse(request.query);
+    if (query.collectionId) {
+      const destination = await accessibleCollection(u, query.collectionId);
+      if (destination.writable !== true)
+        fail(403, "This collection is read-only");
+      await ensureReviewAccess(u, query.collectionId);
+    }
     const file = await request.file();
     if (!file) fail(400, "Choose a media file");
-    const expectedSize = z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(20 * 1024 ** 3)
-      .parse((request.query as { size?: string }).size);
+    const expectedSize = query.size;
     const name = safeFilename(file.filename),
       ext = name.split(".").pop()?.toLowerCase();
     if (
@@ -1826,7 +1939,7 @@ export async function createApp(
         fail(415, "The file content does not match a supported photo or video");
       const current = store.user(u.id);
       if (!current || current.disabled) fail(403, "This account is disabled");
-      const state = current.role === "admin" ? 0 : -1;
+      const state = uploadState(current.role);
       const id = await rs.upload(
         identity(u),
         name,
@@ -1841,21 +1954,92 @@ export async function createApp(
             state === 0 ? 1 : 0,
           ),
       );
+      let collectionAssigned = true;
+      if (query.collectionId) {
+        collectionResourcesCache.clear();
+        try {
+          collectionAssigned =
+            (await rs.call(identity(u), "add_resource_to_collection", {
+              resource: String(id),
+              collection: String(query.collectionId),
+            })) === true;
+        } catch {
+          collectionAssigned = false;
+        }
+      }
       store.run("UPDATE media_uploads SET ready=1 WHERE resource_id=?", id);
       store.audit(
         u.id,
         state === 0 ? "asset.upload" : "asset.submitted",
         String(id),
       );
-      return { id, state };
+      return {
+        id,
+        state,
+        collectionAssigned,
+        ...(!collectionAssigned
+          ? {
+              warning:
+                "The file was uploaded, but could not be added to its collection. Do not upload it again; contact an administrator.",
+            }
+          : {}),
+      };
     } finally {
       userUploads.set(u.id, (userUploads.get(u.id) || 1) - 1);
       await unlink(target).catch(() => {});
       await rmdir(directory).catch(() => {});
     }
   });
+  async function listedCollections(u: UserRow): Promise<Collection[]> {
+    const native = await rs.call<
+      { ref: number; name: string; writable?: boolean }[]
+    >(identity(u), "aia_media_collections");
+    const visible = new Set(native.map((c) => Number(c.ref)));
+    const parents = new Map(
+      store
+        .all<{ ref: number; parent_ref: number | null }>(
+          "SELECT ref,parent_ref FROM collection_folders",
+        )
+        .map((c) => [c.ref, c.parent_ref]),
+    );
+    return native.map((c) => ({
+      ref: Number(c.ref),
+      name: c.name,
+      writable: c.writable,
+      parentRef:
+        parents.get(Number(c.ref)) && visible.has(parents.get(Number(c.ref))!)
+          ? parents.get(Number(c.ref))!
+          : null,
+    }));
+  }
+  async function ensureReviewAccess(u: UserRow, ref: number) {
+    if (
+      u.role !== "reviewer" ||
+      store.get<{ review_owner: string | null }>(
+        "SELECT review_owner FROM collection_folders WHERE ref=?",
+        ref,
+      )?.review_owner !== u.id
+    )
+      return;
+    const reviewers = store.all<UserRow>(
+      "SELECT * FROM users WHERE role='admin' AND disabled=0 AND invitation_pending=0 AND rs_credentials IS NOT NULL",
+    );
+    const users = [
+      ...new Set(
+        reviewers.map((row) => box.open<RsIdentity>(row.rs_credentials!).user),
+      ),
+    ];
+    if (!users.length)
+      fail(503, "No administrator is available to review this folder import");
+    const result = await rs.call<{ shared: boolean }>(
+      identity(u),
+      "aia_media_share_for_review",
+      { collection: String(ref), users: users.join(",") },
+    );
+    if (result.shared !== true) throw new UpstreamError(403);
+  }
   app.get("/api/collections", async (request) => ({
-    collections: await rs.call(identity(who(request)), "aia_media_collections"),
+    collections: await listedCollections(who(request)),
   }));
   app.post("/api/library/bulk-metadata", async (request) => {
     const u = mediaEditor(request);
@@ -1905,86 +2089,194 @@ export async function createApp(
     }
     return { updated, failed };
   });
-  app.post("/api/collections", async (request) => {
-    const u = who(request);
-    const input = z
-      .object({
-        name: z.string().trim().min(1).max(100),
-        resourceIds: z.array(z.number().int().positive()).max(100).default([]),
-      })
-      .parse(request.body);
-    if (input.name.startsWith("[AIA Transfer]"))
-      fail(400, "This collection name is reserved");
-    for (const ref of input.resourceIds) await rs.detail(identity(u), ref);
-    const id = await rs.call<number>(identity(u), "create_collection", {
-      name: input.name,
-    });
-    if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)
-      fail(502, "The source could not create this collection");
-    const failed: number[] = [];
-    for (const ref of [...new Set(input.resourceIds)]) {
-      try {
-        const result = await rs.call(
-          identity(u),
-          "add_resource_to_collection",
-          { resource: String(ref), collection: String(id) },
-        );
-        if (result !== true) failed.push(ref);
-      } catch {
-        failed.push(ref);
+  app.post("/api/collections", async (request) =>
+    mutateCollections(async () => {
+      const u = who(request);
+      const input = z
+        .object({
+          name: z.string().trim().min(1).max(100),
+          parentRef: z.number().int().positive().nullable().default(null),
+          resourceIds: z
+            .array(z.number().int().positive())
+            .max(100)
+            .default([]),
+        })
+        .parse(request.body);
+      if (input.name.startsWith("[AIA Transfer]"))
+        fail(400, "This collection name is reserved");
+      if (u.role === "reviewer" && input.resourceIds.length)
+        fail(403, "Externo accounts can create empty upload destinations only");
+      if (input.parentRef) {
+        const parent = await accessibleCollection(u, input.parentRef);
+        if (parent.writable !== true) fail(403, "This collection is read-only");
       }
-    }
-    store.audit(u.id, "collection.created", String(id));
-    return { id, failed };
-  });
+      const siblings = await listedCollections(u);
+      const existing = siblings.find(
+        (c) =>
+          c.parentRef === input.parentRef &&
+          c.name.normalize("NFKC").toLowerCase() ===
+            input.name.normalize("NFKC").toLowerCase(),
+      );
+      if (
+        existing &&
+        u.role === "reviewer" &&
+        store.get<{ review_owner: string | null }>(
+          "SELECT review_owner FROM collection_folders WHERE ref=?",
+          existing.ref,
+        )?.review_owner === u.id
+      ) {
+        await ensureReviewAccess(u, existing.ref);
+        return { id: existing.ref, failed: [] };
+      }
+      if (
+        siblings.some(
+          (c) =>
+            c.parentRef === input.parentRef &&
+            c.name.normalize("NFKC").toLowerCase() ===
+              input.name.normalize("NFKC").toLowerCase(),
+        )
+      )
+        fail(
+          409,
+          "A collection with this name already exists here. Choose the existing collection or another name",
+        );
+      for (const ref of input.resourceIds) {
+        const detail = await rs.detail(identity(u), ref);
+        requireVisibleAsset(u, detail.asset);
+      }
+      const id = await rs.call<number>(identity(u), "create_collection", {
+        name: input.name,
+      });
+      if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)
+        fail(502, "The source could not create this collection");
+      store.run(
+        "INSERT INTO collection_folders(ref,parent_ref,review_owner) VALUES(?,?,?)",
+        Number(id),
+        input.parentRef,
+        u.role === "reviewer" ? u.id : null,
+      );
+      collectionResourcesCache.clear();
+      await ensureReviewAccess(u, Number(id));
+      const failed: number[] = [];
+      for (const ref of [...new Set(input.resourceIds)]) {
+        try {
+          const result = await rs.call(
+            identity(u),
+            "add_resource_to_collection",
+            { resource: String(ref), collection: String(id) },
+          );
+          if (result !== true) failed.push(ref);
+        } catch {
+          failed.push(ref);
+        }
+      }
+      store.audit(u.id, "collection.created", String(id));
+      return { id, failed };
+    }),
+  );
   async function accessibleCollection(u: UserRow, id: number) {
-    const collections = await rs.call<{ ref: number; name: string }[]>(
-      identity(u),
-      "aia_media_collections",
-    );
+    const collections = await listedCollections(u);
     const collection = collections.find((c) => Number(c.ref) === id);
     if (!collection) fail(404, "Collection not found");
     if (collection.name.startsWith("[AIA Transfer]"))
       fail(403, "Transfer-managed collections cannot be edited here");
     return collection;
   }
-  app.post("/api/collections/:id", async (request) => {
-    const u = who(request),
-      id = nId.parse((request.params as { id: string }).id);
-    const input = z
-      .object({ name: z.string().trim().min(1).max(100) })
-      .strict()
-      .parse(request.body);
-    if (input.name.startsWith("[AIA Transfer]"))
-      fail(400, "This collection name is reserved");
-    await accessibleCollection(u, id);
-    const result = await rs.call(identity(u), "save_collection", {
-      ref: String(id),
-      coldata: JSON.stringify({ name: input.name }),
-    });
-    if (result !== true)
-      fail(403, "The source did not permit this collection change");
-    store.audit(u.id, "collection.renamed", String(id));
-    return { ok: true };
-  });
-  app.post("/api/collections/:id/delete", async (request) => {
-    const u = who(request),
-      id = nId.parse((request.params as { id: string }).id);
-    const { name } = z
-      .object({ name: z.string().max(100) })
-      .strict()
-      .parse(request.body);
-    const collection = await accessibleCollection(u, id);
-    if (name !== collection.name) fail(400, "Confirm the collection name");
-    const result = await rs.call<{ deleted: boolean }>(
-      identity(u),
-      "aia_media_delete_collection",
-      { collection: String(id) },
-    );
-    if (result.deleted !== true) throw new UpstreamError(403);
-    store.audit(u.id, "collection.deleted", String(id));
-    return { ok: true };
-  });
+  app.post("/api/collections/:id", async (request) =>
+    mutateCollections(async () => {
+      const u = who(request),
+        id = nId.parse((request.params as { id: string }).id);
+      const input = z
+        .object({
+          name: z.string().trim().min(1).max(100),
+          parentRef: z.number().int().positive().nullable().optional(),
+        })
+        .strict()
+        .parse(request.body);
+      if (input.name.startsWith("[AIA Transfer]"))
+        fail(400, "This collection name is reserved");
+      await accessibleCollection(u, id);
+      if (input.parentRef) {
+        const parent = await accessibleCollection(u, input.parentRef);
+        if (parent.writable !== true) fail(403, "This collection is read-only");
+        if (
+          descendants(await listedCollections(u), id).includes(input.parentRef)
+        )
+          fail(
+            400,
+            "A collection cannot be moved inside itself or one of its subcollections",
+          );
+      }
+      const current = await accessibleCollection(u, id),
+        parentRef =
+          input.parentRef === undefined ? current.parentRef : input.parentRef;
+      if (
+        (await listedCollections(u)).some(
+          (c) =>
+            c.ref !== id &&
+            c.parentRef === parentRef &&
+            c.name.normalize("NFKC").toLowerCase() ===
+              input.name.normalize("NFKC").toLowerCase(),
+        )
+      )
+        fail(
+          409,
+          "A collection with this name already exists here. Choose another name",
+        );
+      const result = await rs.call(identity(u), "save_collection", {
+        ref: String(id),
+        coldata: JSON.stringify({ name: input.name }),
+      });
+      if (result !== true)
+        fail(403, "The source did not permit this collection change");
+      store.run(
+        "INSERT INTO collection_folders(ref,parent_ref) VALUES(?,?) ON CONFLICT(ref) DO UPDATE SET parent_ref=excluded.parent_ref",
+        id,
+        parentRef,
+      );
+      store.audit(u.id, "collection.renamed", String(id));
+      collectionResourcesCache.clear();
+      return { ok: true };
+    }),
+  );
+  app.post("/api/collections/:id/delete", async (request) =>
+    mutateCollections(async () => {
+      const u = who(request),
+        id = nId.parse((request.params as { id: string }).id);
+      const { name } = z
+        .object({ name: z.string().max(100) })
+        .strict()
+        .parse(request.body);
+      const collection = await accessibleCollection(u, id);
+      if (name !== collection.name) fail(400, "Confirm the collection name");
+      const reviewFolder = store.get<{ review_owner: string | null }>(
+        "SELECT review_owner FROM collection_folders WHERE ref=?",
+        id,
+      )?.review_owner;
+      // Only new private review destinations use the existing native service
+      // administrator, after the application-admin and accessible-folder gates.
+      // Legacy private collections retain their original native delete checks.
+      const deletionIdentity =
+        u.role === "admin" && reviewFolder && config.rsIdentity
+          ? config.rsIdentity
+          : identity(u);
+      const result = await rs.call<{ deleted: boolean }>(
+        deletionIdentity,
+        "aia_media_delete_collection",
+        { collection: String(id) },
+      );
+      if (result.deleted !== true) throw new UpstreamError(403);
+      store.run(
+        "UPDATE collection_folders SET parent_ref=? WHERE parent_ref=?",
+        collection.parentRef,
+        id,
+      );
+      store.run("DELETE FROM collection_folders WHERE ref=?", id);
+      store.audit(u.id, "collection.deleted", String(id));
+      collectionResourcesCache.clear();
+      return { ok: true };
+    }),
+  );
   app.post("/api/collections/:id/members", async (request) => {
     const u = who(request),
       id = nId.parse((request.params as { id: string }).id);
@@ -2015,6 +2307,7 @@ export async function createApp(
         failed.push(resource);
       }
     }
+    collectionResourcesCache.clear();
     store.audit(
       u.id,
       "collection.members-" + input.action,

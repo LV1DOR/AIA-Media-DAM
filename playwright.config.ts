@@ -1,15 +1,18 @@
 ﻿import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/browser",
-  testMatch: process.env.AIA_BROWSER_PERFORMANCE
-    ? "performance.spec.ts"
-    : [
-        "workflows.spec.ts",
-        "react-bits.spec.ts",
-        "component-polish.spec.ts",
-        "cursor.spec.ts",
-        "language.spec.ts",
-      ],
+  testMatch: process.env.AIA_BRANDING_CAPTURE
+    ? "branding.spec.ts"
+    : process.env.AIA_BROWSER_PERFORMANCE
+      ? "performance.spec.ts"
+      : [
+          "workflows.spec.ts",
+          "react-bits.spec.ts",
+          "component-polish.spec.ts",
+          "cursor.spec.ts",
+          "language.spec.ts",
+          "collection-folders.spec.ts",
+        ],
   workers: 1,
   fullyParallel: false,
   timeout: 30000,
@@ -20,9 +23,11 @@ export default defineConfig({
     [
       "json",
       {
-        outputFile: process.env.AIA_BROWSER_PERFORMANCE
-          ? "docs/frontend/evidence/browser-performance-tests.json"
-          : "docs/react-bits/evidence/browser-results.json",
+        outputFile: process.env.AIA_BRANDING_CAPTURE
+          ? ".local/branding-reference/browser.json"
+          : process.env.AIA_BROWSER_PERFORMANCE
+            ? "docs/frontend/evidence/browser-performance-tests.json"
+            : "docs/react-bits/evidence/browser-results.json",
       },
     ],
   ],

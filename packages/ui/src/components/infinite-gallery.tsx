@@ -15,6 +15,7 @@ type Props = Omit<ImageGalleryProps, "assets"> & {
   initialAssets: Asset[];
   total: number;
   query: string;
+  collectionId?: number;
   kind: string;
   state?: number;
   sort: GallerySort;
@@ -28,6 +29,7 @@ export function InfiniteGallery({
   initialAssets,
   total,
   query,
+  collectionId,
   kind,
   state = 0,
   sort,
@@ -92,6 +94,7 @@ export function InfiniteGallery({
           page={page}
           seed={page === 0 ? initialAssets : undefined}
           query={query}
+          collectionId={collectionId}
           kind={kind}
           state={state}
           sort={sort}
@@ -146,6 +149,7 @@ function GalleryWindow({
   page,
   seed,
   query,
+  collectionId,
   kind,
   state,
   sort,
@@ -157,6 +161,7 @@ function GalleryWindow({
   page: number;
   seed?: Asset[];
   query: string;
+  collectionId?: number;
   kind: string;
   state: number;
   sort: GallerySort;
@@ -206,6 +211,7 @@ function GalleryWindow({
       "/library?" +
         new URLSearchParams({
           search: query,
+          ...(collectionId ? { collectionId: String(collectionId) } : {}),
           kind,
           state: String(state),
           page: String(page),
@@ -219,7 +225,7 @@ function GalleryWindow({
         if (!controller.signal.aborted) setError(e.message);
       });
     return () => controller.abort();
-  }, [near, page, seed, query, kind, state, retry, prepare]);
+  }, [near, page, seed, query, kind, state, retry, prepare, collectionId]);
   useEffect(() => {
     const ordered = near && items ? orderAssets(items, sort) : [];
     onChange(page, ordered);

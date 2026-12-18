@@ -1709,3 +1709,108 @@
     width: 6rem;
   }
 }
+.collection-tree {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  max-height: 28rem;
+  overflow: auto;
+}
+.collection-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.collection-tree ul ul {
+  padding-inline-start: 1.4rem;
+  border-inline-start: 1px solid var(--border);
+  margin-inline-start: 0.75rem;
+}
+.collection-tree-row {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  border-radius: 0.35rem;
+}
+.collection-tree-row.is-current {
+  background: var(--muted);
+}
+.collection-tree-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  padding: 0.35rem;
+  color: inherit;
+  text-align: start;
+}
+.collection-tree-row [role="treeitem"] {
+  flex: 1;
+  min-width: 0;
+}
+.collection-tree-row [role="treeitem"] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collection-tree-row button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.collection-tree-expand {
+  width: 1.6rem;
+  flex-shrink: 0;
+}
+.collection-context,
+.matching-collections {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: 0.75rem;
+}
+.collection-context .collection-tree {
+  width: 100%;
+}
+.matching-collections h2 {
+  font-size: 0.85rem;
+  width: 100%;
+}
+.folder-import {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-block: 1rem;
+}
+.folder-import h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+}
+.folder-import .folder-picker {
+  display: inline-flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+.folder-import .folder-picker input {
+  padding: 0.25rem;
+  width: auto;
+  max-width: 100%;
+}
+.folder-import [role="status"] {
+  overflow-wrap: anywhere;
+}
+.folder-import details ul {
+  max-height: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

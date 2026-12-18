@@ -59,6 +59,9 @@ import SmoothFollower, {
 } from "./components/smooth-follower";
 import { BulkTags } from "./components/tag-editor";
 import { PasswordRecovery } from "./components/password-recovery";
+import { CollectionTree } from "./components/collection-tree";
+import { FolderImport } from "./components/folder-import";
+import { collectionPath, descendants, type Collection } from "@aia/contracts";
 import { FilesSidebar } from "./components/files/sidebar";
 import { FilesHeader } from "./components/files/header";
 import { SidebarProvider } from "./components/ui/sidebar";
@@ -482,7 +485,13 @@ export function Workspace({ product }: { product: Product }) {
       ref: number;
       name: string;
     } | null>(null),
-    [collections, setCollections] = useState<any[]>([]),
+    [collections, setCollections] = useState<Collection[]>([]),
+    [activeCollection, setActiveCollection] = useState<number | null>(null),
+    [collectionBrowse, setCollectionBrowse] = useState<number | null>(null),
+    [collectionParent, setCollectionParent] = useState(""),
+    [matchingCollections, setMatchingCollections] = useState<Collection[]>([]),
+    [folderImportOpen, setFolderImportOpen] = useState(false),
+    [folderImportBusy, setFolderImportBusy] = useState(false),
     [transfers, setTransfers] = useState<Transfer[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -563,7 +572,7 @@ export function Workspace({ product }: { product: Product }) {
     return () => clearTimeout(timeout);
   }, [toast]);
   const loadData = useCallback(async () => {
-    if (!user || needsMfa) return;
+    if (!user || needsMfa || user.role === "reviewer") return;
     const epoch = ++requestEpoch.current;
     libraryRequest.current?.abort();
     const controller = new AbortController();
@@ -585,6 +594,9 @@ export function Workspace({ product }: { product: Product }) {
           "/library?" +
             new URLSearchParams({
               search: query,
+              ...(activeCollection
+                ? { collectionId: String(activeCollection) }
+                : {}),
               page: "0",
               state:
                 section === "pending"
@@ -604,6 +616,7 @@ export function Workspace({ product }: { product: Product }) {
         for (const asset of data.items) assetPool.current.set(asset.id, asset);
         setVisibleAssets([]);
         setAssets(data.items);
+        setMatchingCollections(data.matchingCollections || []);
         setLibraryVersion((v) => v + 1);
         setTotal(data.total);
       } else if (section === "collections") {
@@ -619,7 +632,7 @@ export function Workspace({ product }: { product: Product }) {
     } finally {
       if (epoch === requestEpoch.current) setBusy(false);
     }
-  }, [user, needsMfa, section, query, kind]);
+  }, [user, needsMfa, section, query, kind, activeCollection]);
   useEffect(() => {
     void loadData();
     return () => {
@@ -664,7 +677,7 @@ export function Workspace({ product }: { product: Product }) {
     setSelected(new Set());
     selectionAnchor.current = null;
     return () => selectionRequest.current?.abort();
-  }, [kind, query, section, user?.id]);
+  }, [kind, query, section, user?.id, activeCollection]);
   async function selectAll() {
     if (selected.size === total && total > 0) {
       setSelected(new Set());
@@ -680,6 +693,9 @@ export function Workspace({ product }: { product: Product }) {
         "/library/selection?" +
           new URLSearchParams({
             search: query,
+            ...(activeCollection
+              ? { collectionId: String(activeCollection) }
+              : {}),
             kind,
             state:
               section === "pending" ? "-1" : section === "archive" ? "2" : "0",
@@ -734,6 +750,16 @@ export function Workspace({ product }: { product: Product }) {
     },
     [displayAssets],
   );
+  function openCollection(ref: number | null) {
+    setActiveCollection(ref);
+    setSection("library");
+    setSearch("");
+    setSearchChips([]);
+    setQuery("");
+    void api("/collections")
+      .then((data) => setCollections(data.collections))
+      .catch((e) => setToast(e.message));
+  }
   async function showTransfer(t: Transfer) {
     try {
       setTransferDetail((await api("/transfers/" + t.id)).transfer);
@@ -749,6 +775,7 @@ export function Workspace({ product }: { product: Product }) {
       if (collectionTarget)
         await post("/collections/" + collectionTarget.ref, {
           name: collectionName,
+          parentRef: collectionParent ? Number(collectionParent) : null,
         });
       else if (existingCollection) {
         const result = await post(
@@ -762,6 +789,7 @@ export function Workspace({ product }: { product: Product }) {
       } else {
         const result = await post("/collections", {
           name: collectionName,
+          parentRef: collectionParent ? Number(collectionParent) : null,
           resourceIds: [...selected],
         });
         if (result.failed?.length) {
@@ -788,7 +816,8 @@ export function Workspace({ product }: { product: Product }) {
       const data = await api(
         "/library?" +
           new URLSearchParams({
-            search: "!collection" + id,
+            search: "",
+            collectionId: String(id),
             page: "0",
             state: "0",
             kind: "all",
@@ -803,7 +832,8 @@ export function Workspace({ product }: { product: Product }) {
         const more = await api(
           "/library?" +
             new URLSearchParams({
-              search: "!collection" + id,
+              search: "",
+              collectionId: String(id),
               page: String(p),
               state: "0",
               kind: "all",
@@ -867,6 +897,70 @@ export function Workspace({ product }: { product: Product }) {
         </button>
       </div>
     );
+  if (user.role === "reviewer")
+    return (
+      <SidebarProvider className="media-workspace" defaultOpen={false}>
+        <SmoothFollower />
+        <FilesSidebar
+          user={user}
+          product="media"
+          section="uploads"
+          onNavigate={() => {}}
+          onCreate={() =>
+            document.getElementById("transfer-upload")?.scrollIntoView()
+          }
+          onSettings={() => setSettings(true)}
+        />
+        <div className="media-main">
+          <FilesHeader
+            section="uploads"
+            onSearch={() => {}}
+            onCreate={() =>
+              document.getElementById("transfer-upload")?.scrollIntoView()
+            }
+            createLabel="Submit media"
+          />
+          <main className="media-content">
+            <h1>{tr("Submit media for approval")}</h1>
+            <p>
+              {tr(
+                "Your Externo account can upload photos and videos for administrator approval. Transfer sending and library browsing are not available. Shared receiving links still work.",
+              )}
+            </p>
+            {toast && <p role="status">{tr(toast)}</p>}
+            <UploadDialog
+              inline
+              library
+              approvalRequired
+              resume={null}
+              onClose={() => {}}
+              onCreated={() => {}}
+              onLibraryDone={() =>
+                setToast("Media submitted for administrator approval")
+              }
+            />
+            <FolderImport
+              approvalRequired
+              onDone={() =>
+                setToast("Media submitted for administrator approval")
+              }
+            />
+          </main>
+        </div>
+        {settings && (
+          <SettingsDialog
+            user={user}
+            onClose={() => setSettings(false)}
+            onUpdated={refreshUser}
+            onLogout={async () => {
+              await post("/auth/logout");
+              setSettings(false);
+              setUser(null);
+            }}
+          />
+        )}
+      </SidebarProvider>
+    );
   const library = ["library", "pending", "archive"].includes(section);
   const libraryState =
     section === "pending" ? -1 : section === "archive" ? 2 : 0;
@@ -886,6 +980,8 @@ export function Workspace({ product }: { product: Product }) {
         section={section}
         onNavigate={(value) => {
           setSection(value);
+          setActiveCollection(null);
+          setSearchChips([]);
           setSearch("");
           setMetadataFilter({ year: "", event: "", championship: "" });
         }}
@@ -985,6 +1081,64 @@ export function Workspace({ product }: { product: Product }) {
             </div>
           </div>
           <ErrorText error={error} />
+          {product === "media" && section !== "transfers" && (
+            <div className="collection-context">
+              <button
+                className="button secondary small"
+                onClick={() => setFolderImportOpen(true)}
+              >
+                <FolderPlus size={16} />
+                {tr("Import a folder")}
+              </button>
+              {activeCollection && (
+                <>
+                  <button
+                    className="text-button"
+                    onClick={() => openCollection(null)}
+                  >
+                    {tr("All media")}
+                  </button>
+                  {collectionPath(collections, activeCollection).map((c) => (
+                    <button
+                      key={c.ref}
+                      className="text-button"
+                      onClick={() => openCollection(c.ref)}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                  <CollectionTree
+                    collections={collections}
+                    current={activeCollection}
+                    onOpen={openCollection}
+                  />
+                </>
+              )}
+            </div>
+          )}
+          {library && matchingCollections.length > 0 && (
+            <section
+              className="matching-collections"
+              aria-label={tr("Matching collections")}
+            >
+              <h2>{tr("Matching collections")}</h2>
+              {matchingCollections.map((c) => (
+                <button
+                  key={c.ref}
+                  className="button secondary"
+                  onClick={() => openCollection(c.ref)}
+                >
+                  <Folder size={17} />
+                  {collectionPath(
+                    [...collections, ...matchingCollections],
+                    c.ref,
+                  )
+                    .map((n) => n.name)
+                    .join(" / ") || c.name}
+                </button>
+              ))}
+            </section>
+          )}
           {library && (
             <>
               <div className="library-toolbar">
@@ -1217,12 +1371,12 @@ export function Workspace({ product }: { product: Product }) {
                     <FolderPlus size={16} />
                     {tr("Add to collection")}
                   </button>
-                  {/^!collection\d+$/.test(query) && (
+                  {activeCollection && (
                     <button
                       className="button small light"
                       disabled={selected.size > 100}
                       onClick={() =>
-                        void removeCollectionMembers(Number(query.slice(11)))
+                        void removeCollectionMembers(activeCollection)
                       }
                     >
                       {tr("Remove from collection")}
@@ -1297,6 +1451,7 @@ export function Workspace({ product }: { product: Product }) {
                   initialAssets={assets}
                   total={total}
                   query={query}
+                  collectionId={activeCollection || undefined}
                   kind={kind}
                   state={libraryState}
                   sort={sort}
@@ -1316,6 +1471,41 @@ export function Workspace({ product }: { product: Product }) {
           )}
           {section === "collections" && (
             <>
+              <CollectionTree
+                collections={collections}
+                current={collectionBrowse}
+                onOpen={setCollectionBrowse}
+              />
+              <div className="collection-context">
+                <span>
+                  {collectionBrowse
+                    ? collectionPath(collections, collectionBrowse)
+                        .map((c) => c.name)
+                        .join(" / ")
+                    : tr("All collections")}
+                </span>
+                {collectionBrowse && (
+                  <button
+                    className="button secondary small"
+                    onClick={() => {
+                      setCollectionParent(
+                        collectionBrowse ? String(collectionBrowse) : "",
+                      );
+                      setCollectionDialog(true);
+                    }}
+                  >
+                    {tr("New subcollection")}
+                  </button>
+                )}
+                {collectionBrowse && (
+                  <button
+                    className="button secondary small"
+                    onClick={() => openCollection(collectionBrowse)}
+                  >
+                    {tr("Open collection media")}
+                  </button>
+                )}
+              </div>
               {busy ? (
                 <div className="loading-row">
                   <Loader2 className="spin" />
@@ -1340,7 +1530,11 @@ export function Workspace({ product }: { product: Product }) {
               ) : (
                 <div className="collection-grid">
                   {collections
-                    .filter((c) => !String(c.name).startsWith("[AIA Transfer]"))
+                    .filter(
+                      (c) =>
+                        !String(c.name).startsWith("[AIA Transfer]") &&
+                        (c.parentRef ?? null) === collectionBrowse,
+                    )
                     .map((c) => (
                       <article
                         key={c.ref}
@@ -1349,8 +1543,7 @@ export function Workspace({ product }: { product: Product }) {
                         <button
                           className="collection-open"
                           onClick={() => {
-                            setSection("library");
-                            setSearch("!collection" + c.ref);
+                            openCollection(c.ref);
                           }}
                         >
                           <div className="collection-art">
@@ -1369,6 +1562,9 @@ export function Workspace({ product }: { product: Product }) {
                             onClick={() => {
                               setCollectionTarget(c);
                               setCollectionName(c.name);
+                              setCollectionParent(
+                                c.parentRef ? String(c.parentRef) : "",
+                              );
                               setCollectionDialog(true);
                             }}
                           >
@@ -1460,6 +1656,11 @@ export function Workspace({ product }: { product: Product }) {
           collection={deleteCollection}
           onClose={() => setDeleteCollection(null)}
           onDeleted={() => {
+            if (collectionBrowse === deleteCollection.ref)
+              setCollectionBrowse(
+                collections.find((c) => c.ref === deleteCollection.ref)
+                  ?.parentRef ?? null,
+              );
             setDeleteCollection(null);
             setToast("Collection deleted. Its media remains in the library.");
             void loadData();
@@ -1489,7 +1690,7 @@ export function Workspace({ product }: { product: Product }) {
           onCollection={(ref) => {
             setDetail(null);
             setSection("library");
-            setSearch("!collection" + ref);
+            openCollection(ref);
             setMetadataFilter({ year: "", event: "", championship: "" });
           }}
           onChanged={() => {
@@ -1517,7 +1718,7 @@ export function Workspace({ product }: { product: Product }) {
       {uploadOpen && (
         <UploadDialog
           library={product === "media" && section !== "transfers"}
-          approvalRequired={user.role !== "admin"}
+          approvalRequired={false}
           resume={resume}
           onClose={() => {
             setUploadOpen(false);
@@ -1536,7 +1737,7 @@ export function Workspace({ product }: { product: Product }) {
 
             void loadData();
             setToast(
-              user.role === "admin"
+              user.role !== "reviewer"
                 ? "Media added to the library"
                 : "Media submitted for administrator approval",
             );
@@ -1581,6 +1782,26 @@ export function Workspace({ product }: { product: Product }) {
           }}
         />
       )}
+      {folderImportOpen && (
+        <Modal
+          title={tr("Import a folder")}
+          onClose={() => {
+            if (folderImportBusy) {
+              setToast(
+                "Pause after the current file before closing folder import",
+              );
+              return;
+            }
+            setFolderImportOpen(false);
+          }}
+        >
+          <FolderImport
+            currentCollection={activeCollection || collectionBrowse}
+            onBusyChange={setFolderImportBusy}
+            onDone={() => void loadData()}
+          />
+        </Modal>
+      )}
       {collectionDialog && (
         <Modal
           title={
@@ -1607,10 +1828,42 @@ export function Workspace({ product }: { product: Product }) {
                 >
                   <option value="">{tr("Create a new collection")}</option>
                   {collections
-                    .filter((c) => !String(c.name).startsWith("[AIA Transfer]"))
+                    .filter(
+                      (c) =>
+                        !String(c.name).startsWith("[AIA Transfer]") &&
+                        (c.parentRef ?? null) === collectionBrowse,
+                    )
                     .map((c) => (
                       <option key={c.ref} value={c.ref}>
                         {c.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            {!existingCollection && (
+              <label>
+                {tr("Parent collection")}
+                <select
+                  value={collectionParent}
+                  onChange={(e) => setCollectionParent(e.target.value)}
+                >
+                  <option value="">{tr("Top level")}</option>
+                  {collections
+                    .filter(
+                      (c) =>
+                        c.writable !== false &&
+                        (!collectionTarget ||
+                          !descendants(
+                            collections,
+                            collectionTarget.ref,
+                          ).includes(c.ref)),
+                    )
+                    .map((c) => (
+                      <option key={c.ref} value={c.ref}>
+                        {collectionPath(collections, c.ref)
+                          .map((n) => n.name)
+                          .join(" / ")}
                       </option>
                     ))}
                 </select>
@@ -1784,7 +2037,7 @@ function BulkLifecycle({
             }
           >
             {busy
-              ? "Applying…"
+              ? tr("Applying…")
               : remaining
                 ? tr("Retry remaining assets")
                 : tr(label) + tr(" selected assets")}
@@ -1835,6 +2088,9 @@ function DeleteCollection({
           {tr("Delete “")}
           {collection.name}
           {tr("”? All images and videos remain in the library.")}
+        </p>
+        <p>
+          {tr("Subcollections move up one level; their contents are kept.")}
         </p>
         <label>
           {tr("Type the collection name to confirm")}
@@ -1966,7 +2222,7 @@ function BulkMetadata({
             {tr("Close")}
           </button>
           <button className="button primary" disabled={busy || !field}>
-            {busy ? "Saving…" : tr("Apply to selection")}
+            {busy ? tr("Saving…") : tr("Apply to selection")}
           </button>
         </div>
       </form>
@@ -2965,7 +3221,7 @@ function UploadDialog({
             >
               <Pause size={16} />
               {processing
-                ? "Finalizing…"
+                ? tr("Finalizing…")
                 : library
                   ? tr("Cancel upload")
                   : tr("Pause upload")}
@@ -3268,9 +3524,7 @@ function SettingsDialog({
                 <h3>{user.name}</h3>
                 <p>
                   @{user.username} ·{" "}
-                  {user.role === "reviewer"
-                    ? tr("Media editor")
-                    : tr(user.role)}
+                  {user.role === "reviewer" ? tr("Externo") : tr(user.role)}
                 </p>
               </div>
               <span className="status active">
@@ -3453,8 +3707,7 @@ function SettingsDialog({
                     <strong>{u.name}</strong>
                     <small>
                       @{u.username} ·{" "}
-                      {u.role === "reviewer" ? tr("Media editor") : tr(u.role)}{" "}
-                      ·{" "}
+                      {u.role === "reviewer" ? tr("Externo") : tr(u.role)} ·{" "}
                       {u.libraryAccess
                         ? tr("Library & Transfer")
                         : tr("Transfer only")}
