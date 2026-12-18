@@ -1656,6 +1656,8 @@ export function Workspace({ product }: { product: Product }) {
           collection={deleteCollection}
           onClose={() => setDeleteCollection(null)}
           onDeleted={() => {
+            if (activeCollection === deleteCollection.ref)
+              setActiveCollection(null);
             if (collectionBrowse === deleteCollection.ref)
               setCollectionBrowse(
                 collections.find((c) => c.ref === deleteCollection.ref)

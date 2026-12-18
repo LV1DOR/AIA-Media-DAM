@@ -76,6 +76,59 @@ test("Folder tree and collection-name search open nested media without technical
   await expect(page.locator("main")).not.toContainText("!collection");
 });
 
+test("Deleting the active collection restores unfiltered library navigation", async ({
+  page,
+  request,
+}) => {
+  const root = (
+    await (
+      await request.post(fixture + "/api/collections", {
+        data: { name: "Disposable active folder", resourceIds: [1, 2] },
+      })
+    ).json()
+  ).id;
+  await page.goto("/");
+  await page
+    .getByRole("combobox", { name: "Search your library", exact: true })
+    .fill("Disposable active folder");
+  await page
+    .getByRole("region", { name: "Matching collections" })
+    .getByRole("button", { name: "Disposable active folder", exact: true })
+    .click();
+  await expect(page.locator(".results-line")).toContainText("2 assets");
+  await page.locator(".aia-sidebar").hover();
+  await page.getByRole("button", { name: "Collections", exact: true }).click();
+  await page.mouse.move(900, 170);
+  const card = page
+    .locator(".collection-card")
+    .filter({ hasText: "Disposable active folder" });
+  await card
+    .getByRole("button", { name: "Delete collection", exact: true })
+    .click();
+  await page
+    .getByLabel("Type the collection name to confirm", { exact: true })
+    .fill("Disposable active folder");
+  await page
+    .getByRole("button", { name: "Confirm collection deletion", exact: true })
+    .click();
+  await expect(card).toHaveCount(0);
+  const library = page.waitForRequest(
+    (r) => r.url().includes("/api/library?") && r.method() === "GET",
+  );
+  await page.locator(".aia-sidebar").hover();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.mouse.move(900, 170);
+  expect(new URL((await library).url()).searchParams.has("collectionId")).toBe(
+    false,
+  );
+  await expect(page.locator(".results-line")).toContainText("1,000 assets");
+  expect(
+    (
+      await (await request.get(fixture + "/api/collections")).json()
+    ).collections.some((c: any) => c.ref === root),
+  ).toBe(false);
+});
+
 test("Directory import preserves nested collection destinations without writing folder tags", async ({
   page,
   request,

@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-12-18T17:29:20.900Z",
+  "modelApiTests": {
+    "passed": 85,
+    "failed": 0,
+    "scope": "Isolated model/API fixtures, including real local HTTP abort lifecycle"
+  },
+  "browserWorkflows": {
+    "passed": 55,
+    "failed": 0,
+    "flaky": 0,
+    "scope": "Optimized local application builds and synthetic fixtures"
+  },
+  "typecheck": true,
+  "format": true,
+  "secretScan": true,
+  "brandingScreenshots": 78,
+  "humanAcceptance": false
+}
