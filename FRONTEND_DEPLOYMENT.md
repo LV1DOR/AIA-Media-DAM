@@ -1,5 +1,9 @@
 # Frontend deployment and rollback review
 
+## 18 December - European Portuguese
+
+Current release **`lan-20261217-3395a6e2`**, source **`2c222aa`**, adds English/Português (Portugal) with a saved language choice beside theme controls and on unauthenticated pages. Archive is Lixo. All 73 API/model tests, 51 optimized fixture workflows, native preflight, real public Portuguese password/MFA/upload/guest-download acceptance and CA-verified public/LAN HTTPS pass. Five original accounts and 70 current permanent files are unchanged after test cleanup. No migration or infrastructure change. [Full report and rollback](docs/portuguese/DEPLOYMENT.md). Immediate rollback: `lan-20261217-eec11abb`, preserving live volumes/master key.
+
 ## 17 December - authenticator-based password recovery
 
 Current release **`lan-20261217-eec11abb`**, exact application source commit **`8936a2087fa2f25a63905212bcecc4a2d6cb6c7b`**, is deployed and healthy. Media and Transfer sign-in pages provide username/authenticator password recovery, with explicit sign-in afterward and revocation of previous sessions and remembered devices. Schema 9 adds recovery attempt counters. All 70 API/model tests, 49 optimized fixture browser workflows, native preflight, live public recovery acceptance and strict public/LAN HTTPS checks pass. Five original accounts/security records and 58 permanent files are preserved. [Full report, testing and rollback](docs/password-recovery/DEPLOYMENT.md).

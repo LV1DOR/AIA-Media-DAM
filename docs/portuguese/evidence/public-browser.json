@@ -1,0 +1,15 @@
+{
+  "scope": "Actual public endpoint and native temporary transfer; disposable account/files only",
+  "passed": true,
+  "portuguesePasswordAndMfaLogin": true,
+  "switcherBesideTheme": true,
+  "portugueseArchiveAndCollections": true,
+  "portugueseNativeUploadAndPublicLink": true,
+  "anonymousNativeDownloadExactBytesAndUnchangedUserText": true,
+  "standaloneTransferSessionAndLanguagePersist": true,
+  "mobileAndReturnToEnglish": true,
+  "pageErrors": 0,
+  "missingAssets": 0,
+  "transferRevoked": true,
+  "nativeCleanupPending": false
+}

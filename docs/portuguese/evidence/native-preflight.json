@@ -1,0 +1,71 @@
+{
+  "at": "2026-12-18T10:36:19.459Z",
+  "scope": "New BFF in-memory registry and real native ResourceSpace; no deployed registry or original-media writes",
+  "previewDimensionsProjected": true,
+  "thmPreviewBytes": 8082,
+  "scrPreviewBytes": 66102,
+  "previewInventory": [
+    {
+      "id": 61,
+      "rendition": "scr",
+      "bytes": 66102,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 60,
+      "rendition": "scr",
+      "bytes": 62843,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 49,
+      "rendition": "pre",
+      "bytes": 63817,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 30,
+      "rendition": "scr",
+      "bytes": 218288,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 29,
+      "rendition": "scr",
+      "bytes": 180152,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 28,
+      "rendition": "scr",
+      "bytes": 31703,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 2,
+      "rendition": "pre",
+      "bytes": 65376,
+      "galleryMatchesDetailPreview": true
+    },
+    {
+      "id": 1,
+      "rendition": "scr",
+      "bytes": 10870,
+      "galleryMatchesDetailPreview": true
+    }
+  ],
+  "visibleCollectionMembershipProjected": true,
+  "nativeCreateRenameAddRemove": true,
+  "originalDetailStillAccessible": true,
+  "nativeCollectionDeletionPreservesMedia": true,
+  "testCollectionRemoved": true,
+  "nativePendingApprovalArchivePermanentDelete": true,
+  "passed": true,
+  "release": "lan-20261217-3395a6e2",
+  "sourceSha256": "3395a6e27a26f99b348017b0766c0a4380724ef6be280feef892437ada0fabc3",
+  "deployedRegistryMounted": false,
+  "identitySource": "Read-only deployed owner record",
+  "listenerOpened": false,
+  "permanentFilesUnchanged": true,
+  "permanentFilesChecked": 70
+}
