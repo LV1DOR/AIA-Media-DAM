@@ -12,6 +12,9 @@ test("capture branded application pages and dialogs with synthetic content", asy
 }) => {
   test.setTimeout(300000);
   page.setDefaultTimeout(12000);
+  await context.addInitScript(() =>
+    localStorage.setItem("aia-motion", "reduced"),
+  );
   await mkdir(output, { recursive: true });
   const screens: {
     file: string;

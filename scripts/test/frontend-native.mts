@@ -282,6 +282,21 @@ try {
     (await source.detail(identity, uploadedFixture)).asset.state,
     -1,
   );
+  const lifecycleFolder = await send("POST", "/api/collections", {
+    name: name + " state checks",
+    resourceIds: [uploadedFixture],
+  });
+  assert.equal(lifecycleFolder.statusCode, 200, lifecycleFolder.body);
+  created = Number(lifecycleFolder.json().id);
+  assert.equal(
+    (await send("GET", `/api/library?collectionId=${created}`)).json().total,
+    0,
+  );
+  assert.ok(
+    (await send("GET", `/api/library?collectionId=${created}&state=-1`))
+      .json()
+      .items.some((a: any) => a.id === uploadedFixture),
+  );
   instance.store.run("UPDATE users SET role='reviewer' WHERE id=?", owner);
   assert.equal(
     (await send("POST", `/api/library/${uploadedFixture}/state`, { state: 0 }))
@@ -293,6 +308,26 @@ try {
     state: 0,
   });
   assert.equal(approve.statusCode, 200, approve.body);
+  assert.ok(
+    (await send("GET", `/api/library?collectionId=${created}`))
+      .json()
+      .items.some((a: any) => a.id === uploadedFixture),
+  );
+  assert.equal(
+    (await send("GET", `/api/library?collectionId=${created}&state=-1`)).json()
+      .total,
+    0,
+  );
+  report.nativeCollectionWorkflowStateIsolationAndCacheInvalidation = true;
+  assert.equal(
+    (
+      await send("POST", `/api/collections/${created}/delete`, {
+        name: name + " state checks",
+      })
+    ).statusCode,
+    200,
+  );
+  created = undefined;
   const archive = await send("POST", `/api/library/${uploadedFixture}/state`, {
     state: 2,
   });

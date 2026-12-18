@@ -65,7 +65,7 @@ async function fixture() {
         c.name = JSON.parse(args.coldata).name;
         return true;
       }
-      if (fn === "get_collection_resources")
+      if (fn === "aia_media_collection_resources")
         return [...native.get(Number(args.collection))!.members];
       if (fn === "aia_media_share_for_review") return { shared: true };
       if (fn === "aia_media_delete_collection") {
@@ -206,9 +206,12 @@ test("Opening a parent searches the complete descendant resource set with native
     assert.equal(f.searches[0], '!list101:102:103 "year:2026"');
     assert.deepEqual(
       f.calls
-        .filter((c) => c.fn === "get_collection_resources")
+        .filter((c) => c.fn === "aia_media_collection_resources")
         .map((c) => c.args),
-      [{ collection: "1" }, { collection: "2" }],
+      [
+        { collection: "1", state: "0" },
+        { collection: "2", state: "0" },
+      ],
     );
     assert.equal(
       (await f.send("/api/library?collectionId=999")).statusCode,
@@ -328,7 +331,7 @@ test("Externo cannot browse, edit, send, inspect other staff or assign preexisti
       403,
     );
     assert.equal(
-      f.calls.some((c) => c.fn === "get_collection_resources"),
+      f.calls.some((c) => c.fn === "aia_media_collection_resources"),
       false,
     );
   } finally {

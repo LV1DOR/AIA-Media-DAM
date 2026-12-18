@@ -63,6 +63,21 @@ function api_aia_media_collections(): array
         'writable' => collection_writeable((int) $c['ref'])], $collections);
 }
 
+function api_aia_media_collection_resources(int $collection, int $state = 0): array
+{
+    if (is_anonymous_user() || !collection_readable($collection) || !in_array($state, [-1, 0, 2], true)) {
+        return aia_transfer_error('Collection is not available');
+    }
+    $resources = get_collection_resources($collection);
+    // Native list searches can span workflow states. Filter memberships with
+    // the native batch reader first; subsequent native search rechecks access.
+    $result = [];
+    foreach (get_resource_data_batch(is_array($resources) ? $resources : []) as $resource) {
+        if ((int) $resource['archive'] === $state) { $result[] = (int) $resource['ref']; }
+    }
+    return $result;
+}
+
 function api_aia_media_delete_collection(int $collection): array
 {
     global $userref;

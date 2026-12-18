@@ -1363,7 +1363,8 @@ export async function createApp(
     if (q.collectionId) {
       if (!collections.some((c) => c.ref === q.collectionId))
         fail(404, "Collection not found");
-      const cacheKey = u.id + ":" + u.session_version + ":" + q.collectionId;
+      const cacheKey =
+        u.id + ":" + u.session_version + ":" + q.collectionId + ":" + q.state;
       let cached = collectionResourcesCache.get(cacheKey);
       if (!cached || cached.expires <= Date.now()) {
         const refs = new Set<number>(),
@@ -1375,8 +1376,8 @@ export async function createApp(
               .map((ref) =>
                 rs.call<(number | { ref: number })[]>(
                   nativeIdentity,
-                  "get_collection_resources",
-                  { collection: String(ref) },
+                  "aia_media_collection_resources",
+                  { collection: String(ref), state: String(q.state) },
                 ),
               ),
           );
@@ -1792,6 +1793,7 @@ export async function createApp(
           id,
         );
       store.audit(u.id, "asset.state", String(id), String(state));
+      collectionResourcesCache.clear();
     }
   }
   app.post("/api/library/bulk-lifecycle", async (request) => {
