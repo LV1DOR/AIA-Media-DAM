@@ -1,5 +1,9 @@
 # Frontend deployment and rollback review
 
+## 18 December - nested collections, folder import and Externo
+
+Current release **`lan-20261218-1cb393ea`**, source **`11751b9`**, adds the folder tree/name search, recursive local folder import without folder-derived tags, Marketing direct uploads and Externo pending-only uploads/receiving-only access. Schema 10 is additive. All 85 API/model checks, 55 fixture workflows, native/public acceptance, strict public/LAN HTTPS and isolated authenticated checkpoint recovery pass. Original five accounts and existing media are preserved; test fixtures removed. The branding reference ZIP/gallery contains 78 synthetic-content English/PT-PT screenshots. [Report, tests and rollback](docs/collection-folders/DEPLOYMENT.md). Immediate rollback: `lan-20261218-82be3b7e`, retaining current plugin, registry/master key and Externo controls.
+
 ## 18 December - European Portuguese
 
 Current release **`lan-20261217-3395a6e2`**, source **`2c222aa`**, adds English/Português (Portugal) with a saved language choice beside theme controls and on unauthenticated pages. Archive is Lixo. All 73 API/model tests, 51 optimized fixture workflows, native preflight, real public Portuguese password/MFA/upload/guest-download acceptance and CA-verified public/LAN HTTPS pass. Five original accounts and 70 current permanent files are unchanged after test cleanup. No migration or infrastructure change. [Full report and rollback](docs/portuguese/DEPLOYMENT.md). Immediate rollback: `lan-20261217-eec11abb`, preserving live volumes/master key.

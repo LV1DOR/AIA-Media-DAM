@@ -1,0 +1,8 @@
+{
+  "updated": true,
+  "backup": "/volume1/docker/aia-media-ecosystem/.private/media-lifecycle-20261218T114124Z",
+  "oldSha256": "285b88fadfa84f40b9b28a1a6c741df3aa20b468a12b358c9d5da04c9394a962",
+  "sha256": "cbc39b7c6a6c1d557c5cf5695b14918f0c382d47c3d317a36c39cbb4eb25eab5",
+  "nativeEngineRestarted": false,
+  "nativeDatabaseWritten": false
+}

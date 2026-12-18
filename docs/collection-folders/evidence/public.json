@@ -1,0 +1,56 @@
+{
+  "scope": "Actual public IP, deployed NAS API/native services and real browser; disposable fixtures only",
+  "passed": true,
+  "resources": [
+    70,
+    71,
+    72,
+    73
+  ],
+  "collections": [
+    {
+      "ref": 163,
+      "name": "Friday",
+      "writable": true,
+      "parentRef": 162,
+      "context": "external"
+    },
+    {
+      "ref": 162,
+      "name": "PodiumCeremony",
+      "writable": true,
+      "parentRef": 161,
+      "context": "external"
+    }
+  ],
+  "users": [
+    {
+      "id": "nJ7hLV5gCCyIES05SCQW6nP36ZBkxGSGlZ_GBNMlktY",
+      "username": "qa_install_ingress_06ce81b857_e"
+    },
+    {
+      "id": "20Au3w7Nuo1fdkSUrBPC44OQXCTWkE53uiGoy-JeQpk",
+      "username": "qa_install_ingress_06ce81b857_m"
+    }
+  ],
+  "transfers": [
+    "a9H0UOUcRsiZfCIMtDr5J8G_mpBW11STiCz_SRWKQA8"
+  ],
+  "realInvitationsProfilesAndMfa": true,
+  "externoServerAndUiRestrictions": true,
+  "realRecursiveFolderImportPending": true,
+  "privateAdministratorReviewAndNoFolderTags": true,
+  "realNativeNameDiscoveryDescendantBrowse": true,
+  "realMarketingDirectPublication": true,
+  "anonymousAndExternoReceivingExactBytes": true,
+  "reviewParentDeletionPreservesMediaAndChildren": true,
+  "deletedActiveCollectionReturnsToAccessibleLibrary": true,
+  "pageErrors": 0,
+  "missingAssets": 0,
+  "cleanup": {
+    "errors": [],
+    "passed": true
+  },
+  "release": "lan-20261218-1cb393ea",
+  "checkedAt": "2026-12-18T17:36:31.745Z"
+}

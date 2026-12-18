@@ -1,0 +1,12 @@
+{
+  "screenshots": 78,
+  "languages": [
+    "en-GB",
+    "pt-PT"
+  ],
+  "bytes": 32901107,
+  "sha256": "8fef71df78d4830d830e42be647103b0d96fca670f037fce4810c35faef78728",
+  "scope": "39 desktop/mobile page and dialog states per language, synthetic data only",
+  "workstationArtifact": ".local/branding-reference/AIA-branding-reference.zip",
+  "gallery": ".local/branding-reference/index.html"
+}
