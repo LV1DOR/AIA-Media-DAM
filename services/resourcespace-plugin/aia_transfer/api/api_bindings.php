@@ -115,7 +115,8 @@ function api_aia_media_share_for_review(int $collection, string $users): array
         $targets[] = (int) $ref;
     }
     if (!$targets) { return aia_transfer_error('A review identity is required', 409); }
-    if (empty($data['allow_changes']) && save_collection($collection, ['allow_changes' => 1]) !== true) {
+    // This native version returns null on a successful save, false on refusal.
+    if (empty($data['allow_changes']) && save_collection($collection, ['allow_changes' => 1]) === false) {
         return aia_transfer_error('Review folder sharing was refused');
     }
     foreach ($targets as $target) {

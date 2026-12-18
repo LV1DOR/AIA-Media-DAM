@@ -22,7 +22,9 @@ import {
 
 const origin = "https://media.test",
   password = "Synthetic-folder-password1!";
-async function fixture() {
+async function fixture(
+  options: { createStarted?: () => void; waitForCreate?: Promise<void> } = {},
+) {
   const native = new Map<
       number,
       { name: string; writable: boolean; members: Set<number> }
@@ -51,6 +53,8 @@ async function fixture() {
           writable: c.writable,
         }));
       if (fn === "create_collection") {
+        options.createStarted?.();
+        await options.waitForCreate;
         const ref = ++sequence;
         native.set(ref, {
           name: args.name,
@@ -450,6 +454,89 @@ test("Administrator native deletion fallback is limited to accessible new review
       false,
     );
   } finally {
+    await f.app.close();
+  }
+});
+
+test("New review folders include the existing private service identity for maintenance", async () => {
+  const f = await fixture();
+  try {
+    f.store.run(
+      "INSERT INTO users(id,username,name,role,password_hash,rs_credentials) SELECT 'review-admin','review-admin','Review administrator','admin',password_hash,? FROM users WHERE id=?",
+      f.box.seal({ user: "personal-admin", key: "personal" }),
+      f.user.id,
+    );
+    f.store.run("UPDATE users SET role='reviewer' WHERE id=?", f.user.id);
+    const made = await f.send("/api/collections", {
+      name: "Private maintenance",
+    });
+    assert.equal(made.statusCode, 200, made.body);
+    assert.equal(
+      f.calls.find((c) => c.fn === "aia_media_share_for_review")?.args.users,
+      "personal-admin,synthetic",
+    );
+  } finally {
+    await f.app.close();
+  }
+});
+
+test("An aborted collection request blocks account removal until native work finishes, then permits retry", async () => {
+  let start!: () => void, finish!: () => void;
+  const started = new Promise<void>((r) => (start = r)),
+    blocked = new Promise<void>((r) => (finish = r));
+  const f = await fixture({ createStarted: start, waitForCreate: blocked });
+  const target = randomBytes(32).toString("base64url");
+  let pending: Promise<unknown> | undefined;
+  try {
+    f.store.run(
+      "INSERT INTO users(id,username,name,role,password_hash,rs_credentials) SELECT ?,'aborted-external','Aborted external','reviewer',password_hash,rs_credentials FROM users WHERE id=?",
+      target,
+      f.user.id,
+    );
+    const login = await f.app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { origin },
+      payload: { username: "aborted-external", password },
+    });
+    const cookie = login.cookies
+      .filter((c) => c.name === "aia_staff")
+      .map((c) => c.name + "=" + c.value)
+      .join("; ");
+    const address = await f.app.listen({ host: "127.0.0.1", port: 0 });
+    const abort = new AbortController();
+    pending = fetch(address + "/api/collections", {
+      method: "POST",
+      headers: { origin, cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Aborted import" }),
+      signal: abort.signal,
+    }).catch(() => undefined);
+    await started;
+    abort.abort();
+    await pending;
+    assert.equal(
+      (
+        await f.send("/api/admin/users/" + target + "/delete", {
+          username: "aborted-external",
+        })
+      ).statusCode,
+      409,
+    );
+    finish();
+    let removed = await f.send("/api/admin/users/" + target + "/delete", {
+      username: "aborted-external",
+    });
+    for (let retry = 0; removed.statusCode === 409 && retry < 100; retry++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      removed = await f.send("/api/admin/users/" + target + "/delete", {
+        username: "aborted-external",
+      });
+    }
+    assert.equal(removed.statusCode, 200, removed.body);
+    assert.equal(f.store.user(target), undefined);
+  } finally {
+    finish();
+    await pending;
     await f.app.close();
   }
 });

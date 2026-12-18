@@ -235,6 +235,13 @@ export async function createApp(
   const deletingAccounts = new Set<string>();
   const staffRequests = new Map<string, number>();
   const countedRequests = new WeakSet<FastifyRequest>();
+  const preparedResponses = new WeakSet<FastifyRequest>();
+  const releaseStaffRequest = (request: FastifyRequest) => {
+    if (!countedRequests.delete(request) || !request.staff) return;
+    const remaining = (staffRequests.get(request.staff.id) || 1) - 1;
+    if (remaining > 0) staffRequests.set(request.staff.id, remaining);
+    else staffRequests.delete(request.staff.id);
+  };
   // Lifecycle changes share one small queue so restore, approval and permanent
   // deletion cannot race each other between native permission checks and writes.
   let mediaMutation = Promise.resolve();
@@ -414,15 +421,19 @@ export async function createApp(
         request.staff.id,
         (staffRequests.get(request.staff.id) || 0) + 1,
       );
+      reply.raw.once("close", () => {
+        if (preparedResponses.has(request)) releaseStaffRequest(request);
+      });
     }
   });
-  app.addHook("onResponse", async (request) => {
-    if (countedRequests.has(request) && request.staff) {
-      const remaining = (staffRequests.get(request.staff.id) || 1) - 1;
-      if (remaining) staffRequests.set(request.staff.id, remaining);
-      else staffRequests.delete(request.staff.id);
-    }
+  app.addHook("onSend", async (request, reply, payload) => {
+    // Keep an aborted client counted until native work finishes. A prepared
+    // response on a closed transport cannot emit onResponse, so release here.
+    preparedResponses.add(request);
+    if (reply.raw.destroyed) releaseStaffRequest(request);
+    return payload;
   });
+  app.addHook("onResponse", async (request) => releaseStaffRequest(request));
   app.setErrorHandler((error, request, reply) => {
     const e = error as Error & { statusCode?: number };
     const code =
@@ -2026,10 +2037,15 @@ export async function createApp(
     const reviewers = store.all<UserRow>(
       "SELECT * FROM users WHERE role='admin' AND disabled=0 AND invitation_pending=0 AND rs_credentials IS NOT NULL",
     );
+    if (!reviewers.length)
+      fail(503, "No administrator is available to review this folder import");
     const users = [
-      ...new Set(
-        reviewers.map((row) => box.open<RsIdentity>(row.rs_credentials!).user),
-      ),
+      ...new Set([
+        ...reviewers.map(
+          (row) => box.open<RsIdentity>(row.rs_credentials!).user,
+        ),
+        ...(config.rsIdentity ? [config.rsIdentity.user] : []),
+      ]),
     ];
     if (!users.length)
       fail(503, "No administrator is available to review this folder import");
